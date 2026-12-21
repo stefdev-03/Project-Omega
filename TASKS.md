@@ -18,7 +18,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | todo | | | | |
 | T03 | Web shop app with /health and /ready | containers | none | M | todo | | | | |
 | T04 | Database schema, seed data, Postgres network config | containers | none | S | todo | | | | |
-| T05 | Layered health checks | monitoring | T01 | M | claimed | claude-stefan | task/T05-health-checks | 2026-12-21 11:58 | |
+| T05 | Layered health checks | monitoring | T01 | M | review | claude-stefan | task/T05-health-checks | 2026-12-21 12:20 | |
 | T06 | Recovery actions + escalation ladder | recovery | T01, T07 (soft) | M | todo | | | | |
 | T07 | Backups: export, prune, restore | recovery | T01 | S | todo | | | | |
 | T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | todo | | | | |
