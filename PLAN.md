@@ -290,3 +290,9 @@ Add a line when you change or decide something that affects other tasks (and upd
   the watchdog re-checks after the grace period. Actions never raise. **For T07:** `restore_from_backup` first checks
   `store.latest_backup(name)` and that its file exists, deletes the container if it still exists, then calls
   `backup.restore_latest(lxd, name)`, so `restore_latest` can assume the container is gone and must import + start it.
+- 2026-12-21 (T07): `backup_now(lxd, name, cfg=None, now=None) -> row` exports to
+  `<backup.dir>/<name>-YYYYmmdd-HHMMSS-mmm.tar.gz`, records it, then prunes to `backup.keep`; raises `LXDError` if the
+  export fails (watchdog: log and carry on). `prune(name, keep)` keeps at least 1. `due(name, interval_s, now=None)`.
+  `restore_latest(lxd, name)` refuses if the container exists (never deletes), imports the newest backup whose file
+  exists, starts it, returns its path. Extra: `age_s(name)` for the dashboard's backup age. **For T02:** the static IP
+  must be set on the instance (e.g. `lxc config device override <c> eth0 ipv4.address=...`) so it survives export/import.
