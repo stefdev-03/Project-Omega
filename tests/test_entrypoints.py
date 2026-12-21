@@ -7,5 +7,5 @@ def test_dashboard_placeholder_serves(cfg):
 
 
 def test_stub_mains_exit_nonzero():
-    from omega import simulate, watchdog
-    assert watchdog.main([]) == 1 and simulate.main([]) == 1
+    from omega import simulate
+    assert simulate.main([]) == 1

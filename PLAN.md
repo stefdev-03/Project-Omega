@@ -296,3 +296,12 @@ Add a line when you change or decide something that affects other tasks (and upd
   `restore_latest(lxd, name)` refuses if the container exists (never deletes), imports the newest backup whose file
   exists, starts it, returns its path. Extra: `age_s(name)` for the dashboard's backup age. **For T02:** the static IP
   must be set on the instance (e.g. `lxc config device override <c> eth0 ipv4.address=...`) so it survives export/import.
+- 2026-12-21 (T08): `Watchdog(cfg, lxd, probes=None, clock=time.time, sleep=time.sleep, diagnose=None)` with
+  `start()` and `tick()`; `watchdog.py --once` runs one round, `--config PATH` picks a config. Repairs are blocking:
+  repair → wait `grace_period_s` (heartbeat keeps beating) → one re-check → next ladder step until `needs_human`.
+  Downtime/cost are computed by `watchdog.downtime_cost()` per §5 until T11 lands (**T11** may replace it with
+  `metrics.py`). Injections are linked with `take_injection(name, None, since=first_bad_at-120)`. **For T10:** the
+  watchdog calls `ai.diagnose_async(incident_id)` after closing (or giving up on) an incident and expects it to return
+  at once; until it exists the AI step is skipped with a log line. Backups (at start and every `interval_s`) are taken
+  only of containers whose latest check passed. **For T02:** `provision/omega-watchdog.service` expects the repo at
+  `/opt/omega` and runs as root; secrets go in `/etc/omega/omega.env`.

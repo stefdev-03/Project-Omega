@@ -1,0 +1,22 @@
+# Omega watchdog on the host (task T08). Installed by provision/provision.sh (T02):
+#   cp provision/omega-watchdog.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now omega-watchdog
+# Logs: journalctl -u omega-watchdog -f
+# Optional secrets (ANTHROPIC_API_KEY=...) go in /etc/omega/omega.env, never in git.
+[Unit]
+Description=Omega self-healing watchdog for the web and db containers
+After=network-online.target snap.lxd.daemon.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/omega
+ExecStart=/usr/bin/python3 /opt/omega/watchdog.py
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/etc/omega/omega.env
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
