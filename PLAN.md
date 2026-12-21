@@ -278,3 +278,9 @@ Add a line when you change or decide something that affects other tasks (and upd
   totals and per-type averages; availability % is left to `metrics.py` (T11). `LXD.exec` never raises: it returns
   `(124, msg)` on timeout. `FakeLXD` test helpers: `crash_app`, `freeze_app`, `break_network`, `fill_memory`,
   `healthy`, plus `calls`, `fail_ops` and `exec_results`. `config.load()` makes `db_path` and `backup.dir` absolute.
+- 2026-12-21 (T05): `check(container, cfg, lxd, probes=None)`: ping/TCP/HTTP run on the host through a `probes`
+  object, `HostProbes` by default; tests pass `FakeProbes(fake_lxd, cfg)`, which answers from FakeLXD state (use it
+  in T08's end-to-end test too). `LXDError` from `exists`/`state` is raised to the caller (watchdog: log and skip the
+  round, don't repair); a failed memory read skips step 4. `FailureTracker(threshold).update(name, result, now=None)`
+  returns True while confirmed; `info(name)` gives `streak`, `failure_type`, `detail`, `first_bad_at`, `detected_at`,
+  `last_good_at`; `reset(name)` after a repair keeps `last_good_at`.
