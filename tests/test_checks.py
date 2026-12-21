@@ -6,6 +6,7 @@ import requests
 
 from omega import checks
 from omega.checks import FailureTracker, FakeProbes, HostProbes, Result, check
+from omega.lxd import LXDError
 
 
 @pytest.fixture
@@ -133,7 +134,7 @@ def test_one_container_failing_does_not_affect_the_other(cfg, lxd, probes):
 
 def test_lxd_error_propagates(cfg, lxd, probes):
     lxd.fail_ops.add("exists")
-    with pytest.raises(Exception):
+    with pytest.raises(LXDError):
         run("web", cfg, lxd, probes)
 
 
