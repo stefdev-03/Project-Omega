@@ -1,0 +1,274 @@
+# Ωmega: Build Plan
+
+Self-healing LXC containers for a small web shop. This file is the **single source of truth** for the design.
+The task list lives in [TASKS.md](TASKS.md). How agents pick up work is in [CLAUDE.md](CLAUDE.md).
+
+> This is a **school project**. Goal: a working, reliable **classroom demo**, not production software.
+> When in doubt, choose the simpler option and write it down in "Decisions" at the bottom.
+
+---
+
+## 1. What we are building (one paragraph)
+
+Two LXD containers run on one Ubuntu host: `web` (a small Flask shop) and `db` (PostgreSQL).
+A Python **watchdog** on the host checks both containers every 3 seconds. When a check fails, it repairs the
+container, records an **incident** in a SQLite file, and asks an **AI model** (in the background) to explain
+what happened. A **dashboard** (Flask, port 5000) reads the same SQLite file and shows status, recovery times,
+downtime cost and the AI explanations. A **simulate.py** script breaks things on purpose (5 failures).
+
+```
+ host (Ubuntu 24.04 VM)
+ ├── watchdog.py  ──checks/repairs──▶  LXD: web (Flask shop :8080)  ◀──▶  LXD: db (PostgreSQL :5432)
+ │      │  writes
+ │      ▼
+ ├── omega.db (SQLite)  ◀── reads ── dashboard.py (:5000)
+ │      ▲
+ ├── simulate.py (writes injection time)
+ └── backups/ (lxc export tarballs, outside the LXD storage pool)
+```
+
+## 2. Simplified design decisions (all accepted suggestions, in their "simple" form)
+
+| # | Topic | What we do (simple version) |
+|---|-------|-----------------------------|
+| 1, 2 | Backups and data | `lxc export db backups/db-<time>.tar.gz` when the watchdog starts and every 10 min (config). Keep the newest 3. The dashboard shows **backup age** = "orders newer than this would be lost". No separate volume, no WAL. |
+| 3 | Layered checks | One function checks in a fixed order and returns the **first** failure only (see §4). Web has `/health` (process alive) and `/ready` (app + db). The watchdog uses `/health` for web, so a db problem never restarts web. |
+| 4 | AI off the critical path | Repair first, then start a **background thread** for the AI call (timeout 20 s). On error or no API key, use a **template** explanation. Recovery time never includes AI time. |
+| 5 | Freeze | `simulate.py freeze` = `kill -STOP <shop pid>`. Repair = `systemctl kill -s KILL shop` then `systemctl restart shop`. |
+| 6 | Memory | `limits.memory=512MB` on each container. Read usage from `lxc query /1.0/instances/<name>/state`. Threshold 85 %. |
+| 7 | systemd | The shop's systemd unit uses `Restart=no` so the **watchdog** does the healing (otherwise systemd hides the crash). |
+| 8 | LXD | LXD from snap on Ubuntu 24.04. We call the `lxc` CLI with `--format json` / `lxc query` through **one adapter file** (`omega/lxd.py`). No pylxd. |
+| 9 | Escalation | Ladder per incident: app restart → container restart → restore from backup. Max 3 attempts total, then status `needs_human` (shown in red, watchdog stops touching that container until it is healthy again). |
+| 10 | False alarms | A failure must be seen **2 checks in a row**. After a repair, a **grace period** of 10 s before checking again. |
+| 11 | Metrics | See §5. `simulate.py` writes the injection time so we can show "time to detect". |
+| 12 | Watchdog of the watchdog | systemd unit with `Restart=always` + heartbeat row in SQLite every loop. Dashboard shows "watchdog STALE" if heartbeat > 10 s old. |
+| 13 | Two failures at once | The watchdog is **single-threaded**: it repairs one container at a time, **db before web**. No locks needed. |
+| 14 | Event store | SQLite file `omega.db` with the schema in §6. This is the contract between all parts. |
+| 15 | Config | One `config.yaml` (§7). |
+| 16 | AI output | JSON with 5 fields (§8). Anthropic Python SDK, model from config. Logs are trimmed to 100 lines and obvious secrets are masked before sending. |
+| 17 | Fake LXD | `FakeLXD` class with the same methods as the real adapter, used by all unit tests. Unit tests run on Windows/Mac. |
+| 18 | One-command setup | `provision/provision.sh` builds everything on a fresh Ubuntu VM (Multipass on Windows/Mac). |
+| 19 | Chaos run | `simulate.py all` runs the 5 failures one after another and prints a table (failure, detect s, recover s, downtime s, cost). |
+| 20 | Dashboard | Plain HTML + JS polling `/api/*` every 2 s, Chart.js from CDN. Buttons to trigger failures. Binds to `127.0.0.1` only (open via SSH tunnel / Multipass port forward if needed). |
+
+### Out of scope (to finish faster)
+- No CI pipeline (optional stretch task), no login on the dashboard, no HTTPS.
+- No high availability, no multiple hosts, no Kubernetes, no Prometheus.
+- No local LLM (Ollama) unless someone picks the stretch task.
+- No WebSockets / SSE: polling is enough.
+
+---
+
+## 3. Repository layout
+
+```
+Project-Omega/
+├── PLAN.md  TASKS.md  CLAUDE.md  README.md
+├── config.yaml                 # shared settings (§7)
+├── requirements.txt            # host side: flask, pyyaml, anthropic, requests, pytest
+├── watchdog.py                 # entry point → omega.watchdog.main()
+├── simulate.py                 # entry point → omega.simulate.main()
+├── dashboard.py                # entry point → dashboard.app
+├── omega/                      # host-side Python package
+│   ├── config.py               # load config.yaml → dict
+│   ├── store.py                # SQLite schema + read/write helpers (§6)
+│   ├── lxd.py                  # LXD adapter (real) + FakeLXD (tests)   (§9)
+│   ├── checks.py               # layered health checks (§4)
+│   ├── recovery.py             # repair actions + escalation ladder
+│   ├── backup.py               # export / prune / restore
+│   ├── ai.py                   # AI diagnosis + template fallback (§8)
+│   ├── metrics.py              # downtime, cost, MTTD, MTTR, availability (§5)
+│   ├── watchdog.py             # main loop
+│   └── simulate.py             # failure injection + chaos run
+├── dashboard/
+│   ├── app.py                  # Flask API + page (§10)
+│   ├── templates/index.html
+│   └── static/app.js, style.css
+├── shop/                       # runs INSIDE the web container
+│   ├── app.py                  # Flask shop: products, cart, orders, /health, /ready
+│   ├── templates/…
+│   ├── shop.service            # systemd unit, Restart=no
+│   └── requirements.txt        # flask, psycopg[binary]
+├── db/
+│   ├── schema.sql              # products, carts, cart_items, orders
+│   └── seed.sql                # ~10 products
+├── provision/
+│   ├── provision.sh            # build containers from zero
+│   ├── teardown.sh             # delete everything
+│   ├── leak.py                 # memory-leak helper copied into web
+│   └── omega-watchdog.service  # host systemd unit for the watchdog
+└── tests/                      # pytest, uses FakeLXD, no real LXD needed
+```
+
+---
+
+## 4. Health checks (order matters)
+
+For each container, run these in order and stop at the **first** failure:
+
+| Step | Check | Failure type | Repair ladder |
+|------|-------|--------------|---------------|
+| 1 | Container exists (`lxc list` json) | `deleted` | restore from backup |
+| 2 | Container state is `Running` | `stopped` | container start → restore |
+| 3 | Ping container's static IP (1 packet, 1 s) | `network` | `lxc exec <c> -- ip link set eth0 up` → container restart |
+| 4 | Memory usage < 85 % of limit | `memory` | container restart → restore |
+| 5 | TCP port open (web 8080, db 5432) | `crash` | app restart (`systemctl restart shop` / `postgresql`) → container restart → restore |
+| 6 | **web only**: `GET /health` answers in 2 s | `freeze` | app kill + restart → container restart → restore |
+
+Note: a frozen (SIGSTOP) process still accepts TCP connections (the kernel does the handshake), so step 5
+passes and step 6 catches it. That is why the order is port → HTTP.
+
+Static IPs (set in provision.sh, so ping still knows the IP when eth0 is down): `web = 10.10.10.10`,
+`db = 10.10.10.20` on bridge `omegabr0` (`10.10.10.1/24`).
+
+## 5. Metrics (exact definitions)
+
+- `injected_at`: written by `simulate.py` (only for simulated failures; may be null).
+- `first_bad_at`: time of the first failed check of this incident.
+- `detected_at`: time of the 2nd failed check in a row (incident is opened here).
+- `recovered_at`: time of the first passing full check after the repair.
+- **Time to detect** = `detected_at − (injected_at or first_bad_at)`
+- **Time to recover** = `recovered_at − detected_at`
+- **Downtime** = `recovered_at − (injected_at or last_good_at)`, where `last_good_at` = last passing check before `first_bad_at`.
+- **Cost** = downtime × `cost_per_second` (config, default 0.73).
+- **Availability %** (this session) = 1 − total downtime / time since watchdog start.
+
+## 6. Event store contract: `omega.db` (SQLite)
+
+All times are UNIX seconds (float, UTC). Only `omega/store.py` runs SQL; everyone else calls its functions.
+
+```sql
+CREATE TABLE IF NOT EXISTS incidents (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  container     TEXT NOT NULL,            -- 'web' | 'db'
+  failure_type  TEXT NOT NULL,            -- deleted|stopped|network|memory|crash|freeze
+  status        TEXT NOT NULL,            -- open|recovered|needs_human
+  injected_at   REAL, last_good_at REAL, first_bad_at REAL,
+  detected_at   REAL NOT NULL, recovered_at REAL,
+  actions       TEXT,                     -- JSON list: [{"action":"app_restart","ok":false,"at":...}, ...]
+  downtime_s    REAL, cost REAL,
+  logs          TEXT                      -- last ~100 log lines collected after detection
+);
+CREATE TABLE IF NOT EXISTS diagnoses (
+  incident_id   INTEGER PRIMARY KEY REFERENCES incidents(id),
+  what_happened TEXT, likely_cause TEXT, action_taken TEXT, prevention_tip TEXT,
+  severity      TEXT,                     -- low|medium|high
+  source        TEXT,                     -- ai|template
+  created_at    REAL
+);
+CREATE TABLE IF NOT EXISTS injections (   -- written by simulate.py
+  id INTEGER PRIMARY KEY AUTOINCREMENT, container TEXT, failure_type TEXT, injected_at REAL, consumed INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS status (       -- current state, one row per container
+  container TEXT PRIMARY KEY, state TEXT, detail TEXT, updated_at REAL   -- state: healthy|failing|recovering|needs_human
+);
+CREATE TABLE IF NOT EXISTS heartbeat (component TEXT PRIMARY KEY, ts REAL, started_at REAL);
+CREATE TABLE IF NOT EXISTS backups (id INTEGER PRIMARY KEY AUTOINCREMENT, container TEXT, path TEXT, created_at REAL, size_bytes INTEGER);
+```
+
+Required `store.py` functions (names are the contract; T01 creates them, others may add more):
+`init_db(path)`, `open_incident(...) -> id`, `add_action(id, action, ok)`, `close_incident(id, recovered_at, downtime_s, cost)`,
+`mark_needs_human(id)`, `save_diagnosis(id, dict, source)`, `record_injection(container, type) -> id`,
+`take_injection(container, type, since) -> row|None`, `set_status(container, state, detail)`, `beat(component)`,
+`add_backup(container, path, size)`, `latest_backup(container) -> row|None`, `list_incidents(limit)`, `summary()`.
+
+SQLite is opened with `journal_mode=WAL` so the watchdog and dashboard can read and write at the same time.
+
+## 7. `config.yaml` contract
+
+```yaml
+db_path: omega.db
+check_interval_s: 3
+fail_threshold: 2          # consecutive failed checks before an incident
+grace_period_s: 10
+max_attempts: 3
+memory_threshold_pct: 85
+cost_per_second: 0.73
+containers:
+  db:  { ip: 10.10.10.20, port: 5432, app_service: postgresql, health_url: null }
+  web: { ip: 10.10.10.10, port: 8080, app_service: shop, health_url: "http://10.10.10.10:8080/health" }
+repair_order: [db, web]
+backup:
+  dir: backups
+  interval_s: 600
+  keep: 3
+  containers: [db, web]
+ai:
+  enabled: true
+  model: claude-opus-5-5   # change to claude-haiku-5-5 if you want it cheaper/faster
+  timeout_s: 20
+  max_log_lines: 100
+dashboard: { host: 127.0.0.1, port: 5000 }
+```
+
+## 8. AI diagnosis contract
+
+Input (built by `ai.py`): failure type, container, actions taken (with ok/fail), the timing metrics and up to 100 log lines.
+Output: exactly this JSON, stored in `diagnoses`:
+
+```json
+{ "what_happened": "...", "likely_cause": "...", "action_taken": "...", "prevention_tip": "...", "severity": "low|medium|high" }
+```
+
+- Use the official `anthropic` Python SDK with structured output (JSON schema), not raw HTTP.
+  The agent doing this task should load the **claude-api** skill first.
+- Credentials: `ANTHROPIC_API_KEY` in the environment on the VM (never committed), or `ant auth login` on the VM.
+- If the key is missing, the call fails, or it takes too long: write a **template** diagnosis (`source = template`).
+  The template text is filled in for each failure type in `ai.py`, so the demo works offline.
+- Mask anything that looks like `password=…`, `key=…`, `token=…` in logs before sending.
+
+## 9. LXD adapter contract (`omega/lxd.py`)
+
+```python
+class LXD:   # real one: calls the `lxc` CLI; FakeLXD has the same methods with in-memory state
+    def exists(self, name) -> bool
+    def state(self, name) -> str | None            # "Running", "Stopped", or None if missing
+    def start(self, name); def stop(self, name, force=True); def restart(self, name)
+    def exec(self, name, cmd: list[str], timeout=10) -> tuple[int, str]   # (exit code, output)
+    def memory(self, name) -> tuple[int, int]      # (usage bytes, limit bytes)
+    def export(self, name, path); def import_(self, path); def delete(self, name)
+```
+
+Everything outside `lxd.py` must use this class (no `subprocess` calls to `lxc` elsewhere), so tests can swap in `FakeLXD`.
+Ping and HTTP checks run on the host and do not use the adapter.
+
+## 10. Dashboard API contract (`dashboard/app.py`)
+
+| Method | Path | Returns |
+|--------|------|---------|
+| GET | `/` | the page |
+| GET | `/api/status` | `{"containers": {"web": {"state","detail","updated_at"}, "db": {...}}, "watchdog": {"alive": bool, "last_beat": ts}, "last_failure": {...}\|null, "backup_age_s": n\|null}` |
+| GET | `/api/incidents?limit=20` | list of incidents, each with its `diagnosis` object (or null) |
+| GET | `/api/summary` | `{"incidents": n, "total_downtime_s", "total_cost", "availability_pct", "by_type": {"crash": {"count","avg_recover_s","avg_detect_s"}, ...}}` |
+| POST | `/api/simulate/<type>` | runs `simulate.py <type>` in the background → `{"ok": true}` (localhost only) |
+
+The frontend (T13) can be built against a fake JSON file before the backend (T12) is done, because this table is the contract.
+
+## 11. Failure simulation (`simulate.py`)
+
+| Command | What it does | Expected detection |
+|---------|--------------|--------------------|
+| `crash` | `lxc exec web -- pkill -9 -f shop/app.py` | `crash` |
+| `leak` | copies and runs `leak.py` in web (allocates RAM until stopped) | `memory` |
+| `freeze` | `lxc exec web -- pkill -STOP -f shop/app.py` | `freeze` |
+| `network` | `lxc exec web -- ip link set eth0 down` | `network` |
+| `delete` | `lxc delete db --force` | `deleted` |
+| `all` | runs the five above, waits for each to recover (timeout 120 s each), prints a results table | |
+
+Each command first calls `store.record_injection(...)`.
+
+## 12. Milestones
+
+| Milestone | Meaning | Tasks |
+|-----------|---------|-------|
+| **M1 Foundation** | Repo skeleton, contracts in code, containers can be built | T01–T04 |
+| **M2 First heal** | `simulate.py crash` gets detected and fixed end to end (no AI, no dashboard yet) | T05, T06, T08, T09 |
+| **M3 All five** | All 5 failures heal, backups work | T07 + fixes |
+| **M4 Visible** | AI cards + dashboard show everything | T10–T13 |
+| **M5 Demo ready** | Chaos run passes 3 times in a row on a fresh VM, docs and demo script done | T14–T16 |
+
+## 13. Decisions log
+
+Add a line when you change or decide something that affects other tasks (and update the contract sections above).
+
+- 2026-12-21: plan created. LXD (snap) on Ubuntu 24.04, SQLite event store, Flask everywhere, polling dashboard.
