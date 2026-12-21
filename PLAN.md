@@ -284,3 +284,9 @@ Add a line when you change or decide something that affects other tasks (and upd
   round, don't repair); a failed memory read skips step 4. `FailureTracker(threshold).update(name, result, now=None)`
   returns True while confirmed; `info(name)` gives `streak`, `failure_type`, `detail`, `first_bad_at`, `detected_at`,
   `last_good_at`; `reset(name)` after a repair keeps `last_good_at`.
+- 2026-12-21 (T06): `repair(container, failure_type, attempt, *, incident_id, cfg, lxd) -> RepairResult(action, ok,
+  needs_human, detail)`. `attempt` is 1-based; attempt N runs ladder step N (last step repeats); attempt >
+  `max_attempts` marks the incident and status `needs_human` and runs nothing. `ok` = the command worked, not "healthy":
+  the watchdog re-checks after the grace period. Actions never raise. **For T07:** `restore_from_backup` first checks
+  `store.latest_backup(name)` and that its file exists, deletes the container if it still exists, then calls
+  `backup.restore_latest(lxd, name)`, so `restore_latest` can assume the container is gone and must import + start it.
