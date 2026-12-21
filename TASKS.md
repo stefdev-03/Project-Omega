@@ -19,7 +19,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T03 | Web shop app with /health and /ready | containers | none | M | todo | | | | |
 | T04 | Database schema, seed data, Postgres network config | containers | none | S | todo | | | | |
 | T05 | Layered health checks | monitoring | T01 | M | done | claude-stefan | task/T05-health-checks | 2026-12-21 12:22 | |
-| T06 | Recovery actions + escalation ladder | recovery | T01, T07 (soft) | M | claimed | claude-stefan | task/T06-recovery | 2026-12-21 12:03 | |
+| T06 | Recovery actions + escalation ladder | recovery | T01, T07 (soft) | M | review | claude-stefan | task/T06-recovery | 2026-12-21 12:06 | |
 | T07 | Backups: export, prune, restore | recovery | T01 | S | todo | | | | |
 | T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | todo | | | | |
 | T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | todo | | | | |
