@@ -1,0 +1,23 @@
+# Shared settings for every Ωmega component. Contract: PLAN.md §7.
+db_path: omega.db
+check_interval_s: 3
+fail_threshold: 2          # consecutive failed checks before an incident
+grace_period_s: 10
+max_attempts: 3
+memory_threshold_pct: 85
+cost_per_second: 0.73
+containers:
+  db:  { ip: 10.10.10.20, port: 5432, app_service: postgresql, health_url: null }
+  web: { ip: 10.10.10.10, port: 8080, app_service: shop, health_url: "http://10.10.10.10:8080/health" }
+repair_order: [db, web]
+backup:
+  dir: backups
+  interval_s: 600
+  keep: 3
+  containers: [db, web]
+ai:
+  enabled: true
+  model: claude-opus-5-5   # change to claude-haiku-5-5 if you want it cheaper/faster
+  timeout_s: 20
+  max_log_lines: 100
+dashboard: { host: 127.0.0.1, port: 5000 }

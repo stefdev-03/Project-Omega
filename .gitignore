@@ -1,0 +1,14 @@
+# runtime data
+omega.db
+omega.db-*
+backups/
+
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
