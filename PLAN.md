@@ -272,3 +272,9 @@ Each command first calls `store.record_injection(...)`.
 Add a line when you change or decide something that affects other tasks (and update the contract sections above).
 
 - 2026-12-21: plan created. LXD (snap) on Ubuntu 24.04, SQLite event store, Flask everywhere, polling dashboard.
+- 2026-12-21 (T01): `store.py` adds helpers beyond §6: `get_incident`, `open_incidents`, `set_logs`, `get_diagnosis`,
+  `get_status`, `get_heartbeat`, `reset_heartbeat`, `list_backups`, `delete_backup`. `add_action` takes optional
+  `detail`. `take_injection(container, failure_type=None, since=0)`: `None` matches any type. `summary()` returns raw
+  totals and per-type averages; availability % is left to `metrics.py` (T11). `LXD.exec` never raises: it returns
+  `(124, msg)` on timeout. `FakeLXD` test helpers: `crash_app`, `freeze_app`, `break_network`, `fill_memory`,
+  `healthy`, plus `calls`, `fail_ops` and `exec_results`. `config.load()` makes `db_path` and `backup.dir` absolute.
