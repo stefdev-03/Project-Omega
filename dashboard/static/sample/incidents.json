@@ -1,0 +1,191 @@
+[
+  {
+    "actions": [
+      {
+        "action": "app_kill_restart",
+        "at": 1797955194.4,
+        "detail": "systemctl kill -s KILL shop -> exit 0; systemctl restart shop -> exit 0",
+        "ok": true
+      }
+    ],
+    "container": "web",
+    "cost": null,
+    "detected_at": 1797955193.4,
+    "diagnosis": null,
+    "downtime_s": null,
+    "failure_type": "freeze",
+    "first_bad_at": 1797955190.4,
+    "id": 6,
+    "injected_at": 1797955187.0,
+    "last_good_at": 1797955186.0,
+    "logs": "shop[655]: 10.10.10.1 GET /health 200",
+    "recovered_at": null,
+    "status": "open"
+  },
+  {
+    "actions": [
+      {
+        "action": "app_restart",
+        "at": 1797954806.9,
+        "detail": "systemctl restart shop -> exit 1",
+        "ok": false
+      },
+      {
+        "action": "container_restart",
+        "at": 1797954817.9,
+        "detail": "restarted web",
+        "ok": true
+      }
+    ],
+    "container": "web",
+    "cost": 21.17,
+    "detected_at": 1797954805.9,
+    "diagnosis": {
+      "action_taken": "The watchdog restarted the app (failed), then restarted the container. The container was healthy again after 23 seconds.",
+      "created_at": 1797954833.0,
+      "incident_id": 5,
+      "likely_cause": "The process was killed or ended with an error. The container itself was still running.",
+      "prevention_tip": "Check the app's log for the last error, and handle that error in the code.",
+      "severity": "medium",
+      "source": "ai",
+      "what_happened": "The main app in the web container stopped, so its port was closed."
+    },
+    "downtime_s": 29.0,
+    "failure_type": "crash",
+    "first_bad_at": 1797954802.9,
+    "id": 5,
+    "injected_at": 1797954800.0,
+    "last_good_at": 1797954799.0,
+    "logs": "shop[412]: 10.10.10.1 GET /health 200\nshop[412]: 10.10.10.1 GET /products 200\nsystemd[1]: shop.service: Main process exited, code=killed, status=9/KILL\nsystemd[1]: shop.service: Failed with result 'signal'.",
+    "recovered_at": 1797954829.0,
+    "status": "recovered"
+  },
+  {
+    "actions": [
+      {
+        "action": "restore_from_backup",
+        "at": 1797954405.7,
+        "detail": "restored db from db-20261222-154002-114.tar.gz",
+        "ok": true
+      }
+    ],
+    "container": "db",
+    "cost": 31.61,
+    "detected_at": 1797954404.7,
+    "diagnosis": {
+      "action_taken": "The watchdog restored the container from its newest backup. The container was healthy again after 39 seconds.",
+      "created_at": 1797954447.3,
+      "incident_id": 4,
+      "likely_cause": "Someone or something deleted the container, for example with `lxc delete --force`.",
+      "prevention_tip": "Limit who can run `lxc delete`, and back up often: data newer than the last backup is lost.",
+      "severity": "high",
+      "source": "ai",
+      "what_happened": "The db container no longer existed on the host, so everything it provided was offline."
+    },
+    "downtime_s": 43.300000000000004,
+    "failure_type": "deleted",
+    "first_bad_at": 1797954401.7,
+    "id": 4,
+    "injected_at": 1797954400.0,
+    "last_good_at": 1797954399.0,
+    "logs": null,
+    "recovered_at": 1797954443.3,
+    "status": "recovered"
+  },
+  {
+    "actions": [
+      {
+        "action": "net_up",
+        "at": 1797953707.1,
+        "detail": "ip link set eth0 up -> exit 0",
+        "ok": true
+      }
+    ],
+    "container": "web",
+    "cost": 13.07,
+    "detected_at": 1797953706.1,
+    "diagnosis": {
+      "action_taken": "The watchdog turned the network interface back on. The container was healthy again after 12 seconds.",
+      "created_at": 1797953721.8999999,
+      "incident_id": 3,
+      "likely_cause": "Its network interface (eth0) was down or lost its settings.",
+      "prevention_tip": "Keep the static IP in the LXD device settings and avoid changing interfaces by hand.",
+      "severity": "medium",
+      "source": "ai",
+      "what_happened": "The web container was running but did not answer on the network."
+    },
+    "downtime_s": 17.9,
+    "failure_type": "network",
+    "first_bad_at": 1797953703.1,
+    "id": 3,
+    "injected_at": 1797953700.0,
+    "last_good_at": 1797953699.0,
+    "logs": null,
+    "recovered_at": 1797953717.8999999,
+    "status": "recovered"
+  },
+  {
+    "actions": [
+      {
+        "action": "container_restart",
+        "at": 1797952922.8,
+        "detail": "restarted web",
+        "ok": true
+      }
+    ],
+    "container": "web",
+    "cost": 26.79,
+    "detected_at": 1797952921.8,
+    "diagnosis": {
+      "action_taken": "The watchdog restarted the container. The container was healthy again after 15 seconds.",
+      "created_at": 1797952940.7,
+      "incident_id": 2,
+      "likely_cause": "Most likely a memory leak: a process kept asking for memory without giving it back.",
+      "prevention_tip": "Set a memory limit for each service in systemd (`MemoryMax=`) and look for the process that keeps growing.",
+      "severity": "medium",
+      "source": "template",
+      "what_happened": "The web container used almost all of its memory."
+    },
+    "downtime_s": 36.7,
+    "failure_type": "memory",
+    "first_bad_at": 1797952918.8,
+    "id": 2,
+    "injected_at": 1797952900.0,
+    "last_good_at": 1797952899.0,
+    "logs": "python3[633]: leak.py: holding 471 MB",
+    "recovered_at": 1797952936.7,
+    "status": "recovered"
+  },
+  {
+    "actions": [
+      {
+        "action": "app_restart",
+        "at": 1797952206.2,
+        "detail": "systemctl restart shop -> exit 0",
+        "ok": true
+      }
+    ],
+    "container": "web",
+    "cost": 12.12,
+    "detected_at": 1797952205.2,
+    "diagnosis": {
+      "action_taken": "The watchdog restarted the app. The container was healthy again after 11 seconds.",
+      "created_at": 1797952220.6000001,
+      "incident_id": 1,
+      "likely_cause": "The process was killed or ended with an error. The container itself was still running.",
+      "prevention_tip": "Check the app's log for the last error, and handle that error in the code.",
+      "severity": "medium",
+      "source": "ai",
+      "what_happened": "The main app in the web container stopped, so its port was closed."
+    },
+    "downtime_s": 16.6,
+    "failure_type": "crash",
+    "first_bad_at": 1797952202.2,
+    "id": 1,
+    "injected_at": 1797952200.0,
+    "last_good_at": 1797952199.0,
+    "logs": "shop[412]: 10.10.10.1 GET /health 200\nshop[412]: 10.10.10.1 GET /products 200\nsystemd[1]: shop.service: Main process exited, code=killed, status=9/KILL\nsystemd[1]: shop.service: Failed with result 'signal'.",
+    "recovered_at": 1797952216.6000001,
+    "status": "recovered"
+  }
+]

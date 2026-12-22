@@ -38,10 +38,7 @@ def create_app(cfg: dict | None = None, clock=time.time) -> Flask:
 
     @app.get("/")
     def index():
-        # The page itself is task T13. Until its template exists, show a short note.
-        if (Path(app.template_folder) / "index.html").exists():
-            return render_template("index.html")
-        return "Omega dashboard: the page is task T13. The API is under /api/."
+        return render_template("index.html")
 
     @app.get("/api/status")
     def api_status():

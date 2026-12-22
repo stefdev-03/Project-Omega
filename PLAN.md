@@ -83,7 +83,7 @@ Project-Omega/
 ├── dashboard/
 │   ├── app.py                  # Flask API + page (§10)
 │   ├── templates/index.html
-│   └── static/app.js, style.css
+│   └── static/app.js, style.css, fonts/, sample/*.json   # sample = fake API answers for /?sample
 ├── shop/                       # runs INSIDE the web container
 │   ├── app.py                  # Flask shop: products, cart, orders, /health, /ready
 │   ├── templates/…
@@ -361,3 +361,8 @@ Add a line when you change or decide something that affects other tasks (and upd
   and 403 unless the request comes from 127.0.0.1 or ::1. It starts `simulate.py` with the dashboard's own Python and
   environment (`OMEGA_CONFIG`), and its output goes to the dashboard's console. **For T14:** run the dashboard as root,
   like the watchdog, so the `simulate.py` it starts can write `omega.db`.
+- 2026-12-22 (T13): the page polls the three GET endpoints every 2 s (`/api/incidents?limit=50`). `/?sample` shows the fake
+  answers in `dashboard/static/sample/` instead, and its trigger buttons break nothing; when the API JSON changes, update
+  those files too (`tests/test_dashboard_page.py` compares their keys). Chart.js 4.6.3 comes from the CDN with an integrity
+  hash; without internet the page shows a table instead of the charts. The font (Archivo, OFL) is in the repo. The trigger
+  buttons are off while the watchdog is STALE or their container is not healthy, so failures are shown one at a time.
