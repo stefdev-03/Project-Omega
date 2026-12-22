@@ -3,8 +3,8 @@
 AI-assisted self-healing LXC containers. This is the text of the project document, updated to match what was built.
 How to install and run it: [README](../README.md). Design details: [PLAN.md](../PLAN.md).
 
-> **Still open:** the measured times come from T14 (three full runs on a fresh VM), which is not done yet.
-> Until `docs/results.md` exists, every time and cost in the examples below is an illustration, not a measurement.
+> The times under "Measured results" were measured in three full runs on a fresh VM ([results.md](results.md)).
+> The other examples with times and costs are illustrations.
 
 ## 1. Requirements and tools
 
@@ -68,7 +68,16 @@ would cost 28 × 0.73 = $20.44.
 
 ### Measured results
 
-To be filled in from `docs/results.md` after T14.
+Averages of three full runs in a row on a fresh VM. All 15 failures were repaired by the first repair step.
+Every run is in [results.md](results.md).
+
+| Failure | Detect (s) | Recover (s) | Downtime (s) | Cost ($) | Repair used |
+|---------|-----------:|------------:|-------------:|---------:|-------------|
+| App crash | 5.5 | 10.6 | 16.1 | 11.77 | restart the app |
+| Memory leak | 8.7 | 11.5 | 20.1 | 14.70 | restart the container |
+| App freeze | 6.9 | 10.8 | 17.7 | 12.94 | kill and restart the app |
+| Network cut | 5.5 | 10.8 | 16.3 | 11.88 | turn `eth0` back on |
+| Deleted container | 5.3 | 19.9 | 25.1 | 18.36 | restore from the newest backup |
 
 ### Limits
 

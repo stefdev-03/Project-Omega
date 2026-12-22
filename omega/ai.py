@@ -233,7 +233,10 @@ def diagnose(incident: dict, cfg: dict | None = None) -> tuple[dict, str]:
         return ask_model(incident, ai_cfg), "ai"
     except Exception as e:       # no key, no network, timeout, bad answer: all end the same way
         reason = " ".join(mask_secrets(str(e)).split())[:200]
-        _log(f"using the template: {type(e).__name__}: {reason}")
+        if "Could not resolve authentication method" in reason:     # the normal case in our demo
+            _log("using the template: no API key set")
+        else:
+            _log(f"using the template: {type(e).__name__}: {reason}")
         return template(incident), "template"
 
 
