@@ -1,0 +1,24 @@
+# Web shop inside the `web` container (task T03). Installed by provision/provision.sh (T02):
+#   copy shop/ to /opt/shop and this file to /etc/systemd/system/, then
+#   systemctl daemon-reload && systemctl enable --now shop
+# Optional settings (DB_PASSWORD=..., SHOP_SECRET=...) go in /etc/omega-shop.env, never in git.
+[Unit]
+Description=Omega web shop
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/shop
+# The path must contain shop/app.py: simulate.py uses `pkill -f shop/app.py`.
+ExecStart=/usr/bin/python3 /opt/shop/app.py
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/etc/omega-shop.env
+# The watchdog does the healing. With a restart here, systemd would hide the crash (PLAN §2 #7).
+Restart=no
+KillSignal=SIGKILL
+TimeoutStopSec=2
+
+[Install]
+WantedBy=multi-user.target

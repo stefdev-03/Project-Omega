@@ -1,0 +1,8 @@
+<table>
+  <tr><th>Product</th><th class="num">Price</th><th class="num">Quantity</th><th class="num">Subtotal</th></tr>
+  {% for l in lines %}
+  <tr><td>{{ l.name }}</td><td class="num">&euro;{{ "%.2f"|format(l.price) }}</td>
+      <td class="num">{{ l.quantity }}</td><td class="num">&euro;{{ "%.2f"|format(l.subtotal) }}</td></tr>
+  {% endfor %}
+  <tr><th colspan="3">Total</th><th class="num">&euro;{{ "%.2f"|format(total) }}</th></tr>
+</table>

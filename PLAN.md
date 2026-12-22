@@ -324,3 +324,8 @@ Add a line when you change or decide something that affects other tasks (and upd
   because `orders.cart_id` is unique; add to a cart with `ON CONFLICT (cart_id, product_id) DO UPDATE`. **For T02:**
   install `postgresql` in `db`, copy the whole `db/` folder in, then run `bash setup.sh` as root (optional env:
   `DB_PASSWORD`, `DB_ALLOW`, default `10.10.10.0/24`). It can be run again safely.
+- 2026-12-22 (T03): the shop reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `SHOP_SECRET` (signs the
+  cart cookie) from the environment; the defaults work for the demo. **For T02:** copy `shop/` to `/opt/shop`, install the
+  Ubuntu packages `python3-flask python3-psycopg` in `web` (`shop.service` uses `/usr/bin/python3`), and put optional
+  settings in `/etc/omega-shop.env`. While the db is down, pages and `/ready` answer 503 after at most about 2 s and
+  `/health` stays 200. The root `requirements.txt` now has `psycopg`, only for `tests/test_shop.py`.

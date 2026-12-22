@@ -1,0 +1,3 @@
+# Runs inside the web container. Ubuntu 24.04 packages also work: python3-flask python3-psycopg
+flask>=3.0
+psycopg[binary]>=3.1

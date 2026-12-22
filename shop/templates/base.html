@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block head %}{% endblock %}
+  <title>{% block title %}Omega Shop{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d2733; background: #f5f6f8; }
+    header { background: #1d2733; }
+    header div, main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    header div { display: flex; justify-content: space-between; }
+    header a { color: #fff; text-decoration: none; }
+    header a:first-child { font-weight: 700; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    .card { background: #fff; border: 1px solid #dde1e7; border-radius: 8px; padding: 16px; }
+    .grid .card { display: flex; flex-direction: column; }
+    .card h2 { font-size: 1.1rem; margin: 0; }
+    .card p { margin: 4px 0 12px; color: #566373; flex: 1; }
+    .buy { display: flex; justify-content: space-between; align-items: center; }
+    button { font: inherit; padding: 8px 14px; border: 0; border-radius: 6px; background: #0b6e4f; color: #fff; cursor: pointer; }
+    button:hover { background: #095a41; }
+    input { font: inherit; padding: 7px 10px; border: 1px solid #98a3b1; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #dde1e7; }
+    .num { text-align: right; }
+    .note { background: #e2f3ec; border-radius: 6px; padding: 8px 12px; }
+  </style>
+</head>
+<body>
+  <header><div><a href="{{ url_for('index') }}">Omega Shop</a><a href="{{ url_for('view_cart') }}">Cart</a></div></header>
+  <main>{% block main %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Products</h1>
+{% for p in products if p.id == added %}
+<p class="note" role="status">{{ p.name }} added. <a href="{{ url_for('view_cart') }}">View cart</a></p>
+{% endfor %}
+<div class="grid">
+  {% for p in products %}
+  <form class="card" method="post" action="{{ url_for('add_to_cart') }}">
+    <h2>{{ p.name }}</h2>
+    <p>{{ p.description }}</p>
+    <div class="buy">
+      <strong>&euro;{{ "%.2f"|format(p.price) }}</strong>
+      <button name="product_id" value="{{ p.id }}" aria-label="Add {{ p.name }} to cart">Add to cart</button>
+    </div>
+  </form>
+  {% else %}
+  <p>No products yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
