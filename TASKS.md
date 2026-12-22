@@ -33,7 +33,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T17 | (stretch) GitHub Actions running pytest | testing | T01 | S | todo | | | | Only if repo is on GitHub |
 | T18 | (stretch) Alert on `needs_human` (Discord/email webhook) | monitoring | T08 | S | todo | | | | |
 | T19 | (stretch) Local LLM provider (Ollama) | ai | T10 | S | todo | | | | |
-| T20 | Bug: `LXD.state`/`exists` report a container as missing when LXD itself fails; raise `LXDError` unless it is really "not found" | core | T01 | S | claimed | claude-stefan | task/T20-lxd-errors | 2026-12-22 23:30 | Watchdog would open false `deleted` incidents; see `_query` in omega/lxd.py |
+| T20 | Bug: `LXD.state`/`exists` report a container as missing when LXD itself fails; raise `LXDError` unless it is really "not found" | core | T01 | S | review | claude-stefan | task/T20-lxd-errors | 2026-12-22 23:32 | Watchdog would open false `deleted` incidents; see `_query` in omega/lxd.py |
 | T21 | Backups block the watchdog: exporting db + web takes about 2 min (50-60 s each) with no health checks and no heartbeat (dashboard shows STALE). Make it faster or run it in the background | recovery | T07, T08 | S | todo | | | | Measured on the VM in T02. Idea: lighter compression in `LXD.export`; do it before T14 |
 | T22 | False `network` incident at every VM start: the watchdog starts before the containers have finished booting. Wait for them (with a time limit) before the first checks count | monitoring | T08 | S | todo | | | | Seen on the VM in T02; it heals itself, but adds a fake incident, downtime and cost |
 
