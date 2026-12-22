@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Unavailable - Omega Shop{% endblock %}
+{% block head %}{% if retry %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block main %}
+<h1>The shop is temporarily unavailable</h1>
+{% if retry %}
+<p>We cannot reach our database. This page tries again every few seconds.</p>
+{% else %}
+<p>We cannot reach our database, so nothing was saved. <a href="{{ url_for('view_cart') }}">Go to your cart</a> and try again.</p>
+{% endif %}
+{% endblock %}

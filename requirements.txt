@@ -5,3 +5,4 @@ pyyaml>=6.0
 requests>=2.31
 anthropic>=0.40
 pytest>=8.0
+psycopg[binary]>=3.1   # only for the shop's unit tests (tests/test_shop.py)
