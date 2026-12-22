@@ -379,3 +379,5 @@ Add a line when you change or decide something that affects other tasks (and upd
   yet gets that long to boot: `stopped`, `network`, `crash` and `freeze` do not count and its status is `recovering`
   ("still booting: ..."). The wait ends at its first passing check. `deleted` and `memory` always count at once. So a
   real failure that is already there when the watchdog starts is repaired up to 60 s later, and that wait is not in its downtime.
+- 2026-12-22 (T23): while a repair command runs, a helper thread writes the heartbeat every 2 s, so restoring a backup
+  (about 17 s on the VM) no longer shows the watchdog as STALE. Repairs themselves still run in the main loop.
