@@ -19,6 +19,7 @@ block the loop while it runs (known limitation, fine for the demo).
 from __future__ import annotations
 
 import argparse
+import functools
 import sys
 import time
 import traceback
@@ -57,7 +58,9 @@ class Watchdog:
         self.probes = probes or HostProbes()
         self.clock = clock
         self.sleep = sleep
-        self.diagnose = diagnose if diagnose is not None else getattr(ai, "diagnose_async", None)
+        if diagnose is None and hasattr(ai, "diagnose_async"):
+            diagnose = functools.partial(ai.diagnose_async, cfg=cfg)   # same config, also with --config
+        self.diagnose = diagnose
         self.tracker = FailureTracker(cfg.get("fail_threshold", 2))
         self.needs_human: set[str] = set()   # containers we stopped touching
         self.last_ok: dict[str, bool] = {}   # result of the latest check, for backups
