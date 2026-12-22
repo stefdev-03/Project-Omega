@@ -140,6 +140,12 @@ def test_missing_credentials_fall_back_to_the_template(cfg, monkeypatch, tmp_pat
     assert ai.diagnose(incident(), cfg)[1] == "template"
 
 
+def test_without_a_key_the_log_line_is_short(api, cfg, capsys):
+    api.result = TypeError("Could not resolve authentication method. Expected one of api_key, auth_token, ...")
+    assert ai.diagnose(incident(), cfg)[1] == "template"
+    assert capsys.readouterr().out.strip().endswith("[AI] using the template: no API key set")
+
+
 def test_disabled_ai_makes_no_call(api, cfg):
     cfg["ai"]["enabled"] = False
     assert ai.diagnose(incident(), cfg)[1] == "template"

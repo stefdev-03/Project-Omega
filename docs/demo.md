@@ -2,8 +2,9 @@
 
 A live demo of 5 to 7 minutes, a plan B, and the slide outline. Setup and troubleshooting are in the [README](../README.md).
 
-> **Before you use this:** T14 (three full runs on a fresh VM) must be done, and the team must rehearse this once.
-> The times below are estimates from the settings. Write down the real ones in the rehearsal.
+> **Before you use this:** the team must rehearse this once. The failures were measured on a real VM (T14): from breaking to
+> healthy takes 16 to 20 seconds, and about 25 seconds for the deleted database ([results.md](results.md)).
+> The start times in the table below are estimates. Write down the real ones in the rehearsal.
 
 ## Who does what
 
@@ -105,7 +106,7 @@ A repair takes at least 10 seconds, because the watchdog waits that long before 
 | 4 | Five failures, five repairs | The table from the README. One line about the freeze: the port is open, but the app is not working |
 | 5 | How it decides | Two failed checks in a row → smallest repair → wait 10 s → check → stronger repair → after 3 attempts, a human |
 | 6 | **Live demo** | Only the title |
-| 7 | Results | The table from `docs/results.md`. **Do not fill this in before T14: use only measured numbers** |
+| 7 | Results | The table of averages from [results.md](results.md): 15 of 15 failures repaired |
 | 8 | What we learned | See below |
 | 9 | Limits and next steps | One repair at a time. Orders after the last backup are lost. Everything is on one machine. Next: alerts (T18) |
 | 10 | Questions | The link to the repository |
