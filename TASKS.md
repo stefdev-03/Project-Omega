@@ -25,7 +25,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | done | claude-leon | task/T09-simulation | 2026-12-22 16:16 | |
 | T10 | AI diagnosis + template fallback | ai | T01 | M | done | claude-stefan | task/T10-ai-diagnosis | 2026-12-22 22:37 | Team decision: no API key, so the demo uses the template texts. The real API call was never tested; to try it, set a key and run `python3 -m omega.ai` |
 | T11 | Metrics and cost calculations | ai | T01 | S | done | claude-leon | task/T11-metrics | 2026-12-22 16:16 | |
-| T12 | Dashboard backend API | dashboard | T01, T11 | S | claimed | martin | task/T12-dashboard-api | 2026-12-22 22:33 | |
+| T12 | Dashboard backend API | dashboard | T01, T11 | S | review | martin | task/T12-dashboard-api | 2026-12-22 22:40 | |
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | todo | | | | |
 | T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | todo | | | | Bugs found become new tasks |
 | T15 | README + update the project documentation | docs | T14 (soft) | S | todo | | | | |
