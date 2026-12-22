@@ -91,7 +91,8 @@ Project-Omega/
 │   └── requirements.txt        # flask, psycopg[binary]
 ├── db/
 │   ├── schema.sql              # products, carts, cart_items, orders
-│   └── seed.sql                # ~10 products
+│   ├── seed.sql                # ~10 products
+│   └── setup.sh                # run inside db: user, tables, network access
 ├── provision/
 │   ├── provision.sh            # build containers from zero
 │   ├── teardown.sh             # delete everything
@@ -173,6 +174,20 @@ Required `store.py` functions (names are the contract; T01 creates them, others 
 `add_backup(container, path, size)`, `latest_backup(container) -> row|None`, `list_incidents(limit)`, `summary()`.
 
 SQLite is opened with `journal_mode=WAL` so the watchdog and dashboard can read and write at the same time.
+
+## 6b. Shop database contract: PostgreSQL in `db` (`db/schema.sql`)
+
+Database `omega`, user `omega`, password from `DB_PASSWORD` (default `omega`, demo only).
+
+| Table | Columns |
+|-------|---------|
+| `products` | `id`, `name` (unique), `description`, `price` |
+| `carts` | `id`, `created_at` |
+| `cart_items` | `cart_id`, `product_id`, `quantity`; primary key (`cart_id`, `product_id`) |
+| `orders` | `id`, `cart_id` (unique), `customer_name`, `total`, `created_at` |
+
+An order is a checked-out cart: its lines stay in `cart_items`, and a cart can be ordered only once.
+Prices are `NUMERIC(10,2)` (Python `Decimal`).
 
 ## 7. `config.yaml` contract
 
@@ -305,3 +320,7 @@ Add a line when you change or decide something that affects other tasks (and upd
   at once; until it exists the AI step is skipped with a log line. Backups (at start and every `interval_s`) are taken
   only of containers whose latest check passed. **For T02:** `provision/omega-watchdog.service` expects the repo at
   `/opt/omega` and runs as root; secrets go in `/etc/omega/omega.env`.
+- 2026-12-22 (T04): shop tables and columns are now a contract (§6b). **For T03:** start a new cart after an order,
+  because `orders.cart_id` is unique; add to a cart with `ON CONFLICT (cart_id, product_id) DO UPDATE`. **For T02:**
+  install `postgresql` in `db`, copy the whole `db/` folder in, then run `bash setup.sh` as root (optional env:
+  `DB_PASSWORD`, `DB_ALLOW`, default `10.10.10.0/24`). It can be run again safely.
