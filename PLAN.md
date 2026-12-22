@@ -351,3 +351,13 @@ Add a line when you change or decide something that affects other tasks (and upd
   on, so a declined request is tried on another model. Injection times are never named in the prompt, so the AI explains
   the failure from the evidence. `python3 -m omega.ai` tries it once with a sample incident and prints the source.
   `requirements.txt` now needs `anthropic>=2.23`. **For T15:** put `ANTHROPIC_API_KEY=...` in `/etc/omega/omega.env`.
+- 2026-12-22 (T12): `create_app(cfg=None, clock=time.time)`. **For T13:** `/api/status` always has every container from
+  `config.yaml`; one with no status row yet has `state`, `detail` and `updated_at` all `null`. `watchdog.alive` is false
+  if the heartbeat is older than 10 s or missing (`last_beat` is then `null`). `last_failure` is the newest incident,
+  the same shape as one item of `/api/incidents` (with `diagnosis`). `backup_age_s` is the age of the oldest "newest
+  backup" over `backup.containers`, so every container has a backup at most that old; `null` while any of them has
+  none. `/api/incidents?limit=` is kept between 1 and 200; a non-number means 20. `POST /api/simulate/<type>` accepts
+  `crash`, `leak`, `freeze`, `network`, `delete` (not `all`), answers 400 `{"ok": false, "error"}` for anything else
+  and 403 unless the request comes from 127.0.0.1 or ::1. It starts `simulate.py` with the dashboard's own Python and
+  environment (`OMEGA_CONFIG`), and its output goes to the dashboard's console. **For T14:** run the dashboard as root,
+  like the watchdog, so the `simulate.py` it starts can write `omega.db`.
