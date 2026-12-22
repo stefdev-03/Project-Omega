@@ -20,6 +20,8 @@ More: [project documentation](docs/documentation.md) · [design and contracts](P
 
 ## Quick start
 
+**Using an AI agent?** Tell it: "Read docs/vm-setup.md and set up the VM." ([the instructions](docs/vm-setup.md))
+
 You need **Ubuntu 24.04** with at least 4 GB RAM, 2 CPUs and 20 GB disk, used only for this project: the setup script
 installs packages into the system Python. On Windows or Mac, make a virtual machine first (step 1). On Ubuntu, start at step 2.
 
