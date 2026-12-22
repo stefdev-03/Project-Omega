@@ -33,6 +33,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T17 | (stretch) GitHub Actions running pytest | testing | T01 | S | todo | | | | Only if repo is on GitHub |
 | T18 | (stretch) Alert on `needs_human` (Discord/email webhook) | monitoring | T08 | S | todo | | | | |
 | T19 | (stretch) Local LLM provider (Ollama) | ai | T10 | S | todo | | | | |
+| T20 | Bug: `LXD.state`/`exists` report a container as missing when LXD itself fails; raise `LXDError` unless it is really "not found" | core | T01 | S | todo | | | | Watchdog would open false `deleted` incidents; see `_query` in omega/lxd.py |
 
 Suggested parallel start (no waiting): **T01, T02, T03, T04, T13**. After T01 merges: T05, T06, T07, T09, T10, T11, T12.
 
