@@ -73,7 +73,7 @@ To be filled in from `docs/results.md` after T14.
 ### Limits
 
 - Backups are made every 10 minutes, so restoring `db` loses the orders placed after the newest one.
-- Backing up both containers takes about 2 minutes, and the watchdog checks nothing during that time (T21).
+- Only one container is repaired at a time. If its backup is still being written, a restore first waits for it, up to 60 seconds.
 - Everything runs on one machine. If that machine fails, nothing repairs it.
 
 ## 3. Usage

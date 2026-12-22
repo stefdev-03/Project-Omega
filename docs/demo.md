@@ -27,8 +27,8 @@ A suggestion, based on the roles in the project document. Swap freely, but keep 
 ## 20 minutes before
 
 1. Start the VM (`multipass start omega`) and open a shell in it (`multipass shell omega`).
-2. Make sure no backup starts during the demo. A backup of both containers takes about 2 minutes. During that time the
-   dashboard says STALE, the buttons are off and nothing is repaired. Set the interval to one hour:
+2. Make sure no backup starts during the demo. Backups run in the background, but if `db` is deleted while it is being
+   backed up, the restore first waits for that backup, up to 60 seconds. Set the interval to one hour:
    ```
    sudo sed -i 's/interval_s: 600/interval_s: 3600/' /opt/omega/config.yaml
    grep interval_s /opt/omega/config.yaml
@@ -79,7 +79,7 @@ A repair takes at least 10 seconds, because the watchdog waits that long before 
 | What you see | What to do |
 |--------------|------------|
 | The buttons are off | Read the line under them. Usually the container is still recovering: wait a few seconds |
-| "The watchdog is STALE" | Is a backup running? See the log. If not: `sudo systemctl restart omega-watchdog` |
+| "The watchdog is STALE" | Run `sudo systemctl restart omega-watchdog` and wait for "Everything is healthy" |
 | "Nothing was detected in 60 s" | Look for an error in the terminal where `dashboard.py` runs |
 | "Needs a human" | Say: "This is the safety stop: after three attempts it asks a person instead of making it worse." Then go to plan B |
 | The page does not load | Is `dashboard.py` running? Is the SSH tunnel open? |
@@ -107,7 +107,7 @@ A repair takes at least 10 seconds, because the watchdog waits that long before 
 | 6 | **Live demo** | Only the title |
 | 7 | Results | The table from `docs/results.md`. **Do not fill this in before T14: use only measured numbers** |
 | 8 | What we learned | See below |
-| 9 | Limits and next steps | Backups pause the checks. Orders after the last backup are lost. Everything is on one machine. Next: alerts (T18) |
+| 9 | Limits and next steps | One repair at a time. Orders after the last backup are lost. Everything is on one machine. Next: alerts (T18) |
 | 10 | Questions | The link to the repository |
 
 **What we learned** (all from this project):
@@ -116,7 +116,8 @@ A repair takes at least 10 seconds, because the watchdog waits that long before 
 - `systemd` can restart a crashed app by itself. We had to turn that off, or it would hide the failure from the watchdog.
 - Keep the AI out of the repair: if it is slow or offline, the shop is still fixed.
 - File cache counts as used memory. Automatic updates could look like a memory leak, so they are off in the containers.
-- Backing up both containers takes about 2 minutes. A backup is not free, even in a small system.
+- Slow work must not block the watchdog. Our first backups took about 2 minutes and stopped all checks, so now they run in the
+  background.
 
 ## Questions the teacher may ask
 

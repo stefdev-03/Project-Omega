@@ -57,8 +57,8 @@ Then follow the watchdog's log (Ctrl+C stops following, not the watchdog):
 journalctl -u omega-watchdog -f
 ```
 
-**Wait for `backup of db saved` and `backup of web saved`** before you break anything. The first backups take about 2 minutes
-and nothing is checked during that time.
+**Wait for `backup of db saved` and `backup of web saved`** before you break anything. The first backups can take
+a few minutes. They run in the background, so the containers are checked meanwhile.
 
 ### 3. Start the dashboard (inside the VM)
 
@@ -163,12 +163,12 @@ To see the dashboard page with sample data, run `python dashboard.py` and open <
 
 | Problem | What to do |
 |---------|------------|
-| Dashboard says the watchdog is **STALE** | Normal for up to about 2 minutes during a backup (at the first start, then every 10 minutes). If it stays, look at `journalctl -u omega-watchdog -n 50` |
-| The failure buttons are grey | The watchdog is not running or is making a backup, or that container is not healthy yet. The page shows the reason |
+| Dashboard says the watchdog is **STALE** | It stopped or hangs. Look at `journalctl -u omega-watchdog -n 50`, then run `sudo systemctl restart omega-watchdog` |
+| The failure buttons are grey | The watchdog is not running, or that container is not healthy yet. The page shows the reason |
 | A container **needs a human** | Three repairs failed, so the watchdog leaves it alone. Look at `sudo lxc list` and `sudo lxc exec web -- journalctl -u shop -n 50`, and fix it by hand. The watchdog takes over again when it is healthy |
 | `delete` says there is no backup | Wait until the log says `backup of db saved` |
 | `cannot use ... omega.db ... (try sudo)` | Run `simulate.py` and `dashboard.py` with `sudo` |
-| A `network` incident right after the VM starts | Known problem (T22): the watchdog starts before the containers. It heals itself |
+| A container is "still booting" after the VM starts | Normal: containers get up to 60 seconds (`boot_wait_s`) before failures count |
 | The shop says it is unavailable | The app works but the database does not answer. Look at the `db` container |
 | `multipass shell` fails after a restart | The VM is still starting or stopping. Wait and try again |
 | `multipass info` shows no address to connect to | This can happen when Multipass uses VirtualBox. The tunnel in step 4 needs an address: use Hyper-V (Windows Pro) instead |
