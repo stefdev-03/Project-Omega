@@ -12,3 +12,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# SSH key for the dashboard tunnel (README)
+omega_key*
