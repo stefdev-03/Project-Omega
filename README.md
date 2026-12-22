@@ -48,5 +48,7 @@ sudo python3 simulate.py crash      # or leak, freeze, network, delete, all
 ### Start over or remove
 
 - `sudo bash provision/teardown.sh` deletes the containers, all shop data, incidents and backups (it asks first).
-- `multipass stop omega` pauses the VM, `multipass start omega` brings everything back.
+- `multipass stop omega` shuts the VM down, `multipass start omega` brings everything back. Shutting down takes a minute
+  or more, because LXD stops the containers first. If `multipass restart` is followed by `ssh connection failed`, wait
+  and try again.
 - `multipass delete --purge omega` deletes the whole VM.
