@@ -1,6 +1,6 @@
 # Demo and presentation
 
-A live demo of 5 to 7 minutes, a plan B, and the slide outline. Setup and troubleshooting are in the [README](../README.md).
+A live demo of 5 to 7 minutes, a plan B, and the slide outline. Setup: [README](../README.md). Problems: [usage and troubleshooting](usage.md).
 
 > **Before you use this:** the team must rehearse this once. The failures were measured on a real VM (T14): from breaking to
 > healthy takes 16 to 20 seconds, and about 25 seconds for the deleted database ([results.md](results.md)).
