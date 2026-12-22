@@ -132,12 +132,13 @@ def test_any_problem_falls_back_to_the_template(api, cfg, capsys, result):
     assert "[AI] using the template" in capsys.readouterr().out
 
 
-def test_missing_credentials_fall_back_to_the_template(cfg, monkeypatch, tmp_path):
+def test_missing_credentials_fall_back_to_the_template(cfg, monkeypatch, tmp_path, capsys):
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path))            # no saved sign-in
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")       # and never the real API
     assert ai.diagnose(incident(), cfg)[1] == "template"
+    assert "no API key set" in capsys.readouterr().out
 
 
 def test_disabled_ai_makes_no_call(api, cfg):
