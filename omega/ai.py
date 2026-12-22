@@ -112,9 +112,13 @@ _SECRETS = [
     (re.compile(r"\b(Bearer|Basic)\s+[\w.~+/=-]+", re.I), r"\1 ***"),
     # Anthropic-style keys, wherever they appear
     (re.compile(r"\bsk-[\w-]{8,}"), "***"),
-    # password=..., DB_PASSWORD: ..., "api_key": "...", token='...'
-    (re.compile(r"""((?:password|passwd|pwd|secret|token|key)[\w-]*["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s,;&]+)""",
-                re.I), r"\1***"),
+    # password=..., DB_PASSWORD: ..., "api_key": "...", token='...' (the closing quote may be cut off)
+    (re.compile(r"""((?:password|passwd|passphrase|pwd|secret|token|key|cookie)[\w-]*["']?\s*[=:]\s*)"""
+                r"""("[^"\n]*"?|'[^'\n]*'?|[^\s,;&]+)""", re.I), r"\1***"),
+    # SQL: PASSWORD 'abc', which PostgreSQL can write to its log
+    (re.compile(r"""(password\s+)('[^'\n]*'?|"[^"\n]*"?)""", re.I), r"\1***"),
+    # command line: --password abc
+    (re.compile(r"(--[\w-]*(?:password|passwd|secret|token|key)\s+)[^\s-]\S*", re.I), r"\1***"),
 ]
 
 

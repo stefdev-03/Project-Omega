@@ -67,6 +67,8 @@ def test_template_describes_the_actions_and_the_outcome():
     "password=hunter2", "DB_PASSWORD=hunter2", "password: hunter2", '{"password": "hunter2"}', "pwd='hunter2'",
     "api_key=hunter2", "API-KEY: hunter2", "token=hunter2", "SHOP_SECRET=hunter2", 'secret_key = "my hunter2 x"',
     "postgresql://omega:hunter2@10.10.10.20/omega", "Authorization: Bearer hunter2", "using sk-ant-hunter2-abcdef",
+    "CREATE USER omega WITH PASSWORD 'hunter2';", "psql --password hunter2", "passphrase=hunter2",
+    "Set-Cookie: session=hunter2",
 ])
 def test_secrets_are_masked(text):
     masked = ai.mask_secrets(f"before {text} after")
@@ -74,8 +76,16 @@ def test_secrets_are_masked(text):
     assert masked.startswith("before ") and masked.endswith(" after")
 
 
-def test_normal_log_lines_are_not_changed():
-    line = "10:00 web shop[12]: GET http://10.10.10.10:8080/health 200, duplicate key value violates constraint"
+def test_a_quoted_secret_with_its_closing_quote_cut_off_is_masked():
+    assert ai.mask_secrets('password="hunter2 hunter2\nnext line') == "password=***\nnext line"
+
+
+@pytest.mark.parametrize("line", [
+    "10:00 web shop[12]: GET http://10.10.10.10:8080/health 200, duplicate key value violates constraint",
+    'FATAL:  password authentication failed for user "omega"',
+    "DETAIL:  Key (id)=(3) already exists.",
+])
+def test_normal_log_lines_are_not_changed(line):
     assert ai.mask_secrets(line) == line
 
 
