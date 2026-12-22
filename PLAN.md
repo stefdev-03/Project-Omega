@@ -345,3 +345,9 @@ Add a line when you change or decide something that affects other tasks (and upd
   Static IPs are an `eth0` device on each container, so they are part of a backup. Host Python packages go into the system
   Python (the VM is only for this project). Automatic apt updates are off in both containers, because file cache counts as
   used memory and could look like a leak. `teardown.sh [--yes]` also deletes `omega.db` and the backups.
+- 2026-12-22 (T10): `ai.diagnose(incident, cfg=None) -> (dict, "ai" | "template")` never raises for AI problems;
+  `ai.diagnose_async(incident_id, cfg=None)` returns its daemon thread at once and saves the result. The watchdog passes
+  its own config. One request, no retries (they would multiply `ai.timeout_s`), effort `low`, server-side `fallbacks`
+  on, so a declined request is tried on another model. Injection times are never named in the prompt, so the AI explains
+  the failure from the evidence. `python3 -m omega.ai` tries it once with a sample incident and prints the source.
+  `requirements.txt` now needs `anthropic>=2.23`. **For T15:** put `ANTHROPIC_API_KEY=...` in `/etc/omega/omega.env`.
