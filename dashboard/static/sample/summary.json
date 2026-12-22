@@ -1,0 +1,33 @@
+{
+  "availability_pct": 96.01,
+  "by_type": {
+    "crash": {
+      "avg_detect_s": 5.550000071525574,
+      "avg_recover_s": 17.25,
+      "count": 2
+    },
+    "deleted": {
+      "avg_detect_s": 4.700000047683716,
+      "avg_recover_s": 38.59999990463257,
+      "count": 1
+    },
+    "freeze": {
+      "avg_detect_s": 6.400000095367432,
+      "avg_recover_s": null,
+      "count": 1
+    },
+    "memory": {
+      "avg_detect_s": 21.799999952316284,
+      "avg_recover_s": 14.900000095367432,
+      "count": 1
+    },
+    "network": {
+      "avg_detect_s": 6.099999904632568,
+      "avg_recover_s": 11.799999952316284,
+      "count": 1
+    }
+  },
+  "incidents": 6,
+  "total_cost": 104.76,
+  "total_downtime_s": 143.5
+}

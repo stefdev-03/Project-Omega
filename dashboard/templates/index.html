@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ωmega dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314191d'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif'%3E%CE%A9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!-- async: if the CDN is slow or blocked, the page still works and shows a table instead of the chart -->
+  <script async id="chartjs" src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+          integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE"
+          crossorigin="anonymous"></script>
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body data-static="{{ url_for('static', filename='') }}">
+  <svg hidden>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.5"/></symbol>
+    <symbol id="i-bad" viewBox="0 0 24 24"><path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z"/><path d="M12 7.5v5.5M12 16.4v.1"/></symbol>
+    <symbol id="i-work" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v4.5h-4.5"/></symbol>
+    <symbol id="i-unknown" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.5"/><path d="M8.5 12h7"/></symbol>
+  </svg>
+
+  <aside>
+    <p class="brand">Ωmega</p>
+    <nav aria-label="Sections">
+      <a href="#now" aria-current="true">Right now</a>
+      <a href="#downtime">Downtime</a>
+      <a href="#incidents">Incidents</a>
+    </nav>
+    <section class="trigger" aria-labelledby="h-trigger">
+      <h2 id="h-trigger">Break something</h2>
+      <div id="buttons"></div>
+      <p id="why"></p>
+    </section>
+    <section class="backup" aria-labelledby="h-backup">
+      <h2 id="h-backup">Backups</h2>
+      <p id="backup"></p>
+    </section>
+  </aside>
+
+  <main>
+    <noscript><p class="banner">This page needs JavaScript to show live data.</p></noscript>
+
+    <section id="now" aria-labelledby="headline">
+      <div class="top">
+        <h1 id="headline">Loading…</h1>
+        <p id="connection"></p>
+      </div>
+      <p id="run" role="status"></p>
+      <div id="banner" class="banner" role="alert" hidden></div>
+      <div id="cards" class="strip"></div>
+    </section>
+
+    <section id="downtime" class="charts" aria-label="Downtime">
+      <div class="cost">
+        <h2>What downtime has cost</h2>
+        <p id="total" class="total"></p>
+        <p id="totals" class="muted"></p>
+        <div id="cost-box" class="chart" hidden><canvas id="cost-chart" aria-hidden="true"></canvas></div>
+      </div>
+      <div class="recovery">
+        <h2>How long each failure takes</h2>
+        <p class="muted">Average seconds until detected, then until healthy</p>
+        <div id="chart-box" hidden><canvas id="chart" aria-hidden="true"></canvas></div>
+        <div id="chart-table"><table>
+          <thead><tr><th scope="col">Failure</th><th scope="col">Times seen</th><th scope="col">Detect</th><th scope="col">Recover</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <div id="incidents" class="work">
+      <section class="events" aria-labelledby="h-events">
+        <h2 id="h-events">Incidents</h2>
+        <div class="columns" aria-hidden="true"><span>Failure</span><span>Downtime</span><span>Cost</span><span>Detected</span></div>
+        <ol id="events"></ol>
+      </section>
+      <section id="diagnosis" class="diagnosis" aria-labelledby="h-diagnosis">
+        <h2 id="h-diagnosis" tabindex="-1">Diagnosis</h2>
+        <div id="diagnosis-body"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="h-confirm">
+    <form method="dialog">
+      <h2 id="h-confirm">Delete the database container?</h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="delete" class="danger">Delete the container</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

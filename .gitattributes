@@ -2,3 +2,4 @@
 * text=auto eol=lf
 *.png binary
 *.docx binary
+*.woff2 binary

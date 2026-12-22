@@ -1,0 +1,42 @@
+{
+  "backup_age_s": 252.0,
+  "containers": {
+    "db": {
+      "detail": "all checks passed",
+      "state": "healthy",
+      "updated_at": 1797955198.0
+    },
+    "web": {
+      "detail": "app_kill_restart (attempt 1)",
+      "state": "recovering",
+      "updated_at": 1797955195.0
+    }
+  },
+  "last_failure": {
+    "actions": [
+      {
+        "action": "app_kill_restart",
+        "at": 1797955194.4,
+        "detail": "systemctl kill -s KILL shop -> exit 0; systemctl restart shop -> exit 0",
+        "ok": true
+      }
+    ],
+    "container": "web",
+    "cost": null,
+    "detected_at": 1797955193.4,
+    "diagnosis": null,
+    "downtime_s": null,
+    "failure_type": "freeze",
+    "first_bad_at": 1797955190.4,
+    "id": 6,
+    "injected_at": 1797955187.0,
+    "last_good_at": 1797955186.0,
+    "logs": "shop[655]: 10.10.10.1 GET /health 200",
+    "recovered_at": null,
+    "status": "open"
+  },
+  "watchdog": {
+    "alive": true,
+    "last_beat": 1797955199.0
+  }
+}
