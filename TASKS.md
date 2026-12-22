@@ -24,7 +24,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | done | claude-leon | task/T08-watchdog | 2026-12-21 22:21 | |
 | T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | claimed | claude-leon | task/T09-simulation | 2026-12-22 16:03 | |
 | T10 | AI diagnosis + template fallback | ai | T01 | M | todo | | | | |
-| T11 | Metrics and cost calculations | ai | T01 | S | todo | | | | |
+| T11 | Metrics and cost calculations | ai | T01 | S | claimed | claude-leon | task/T11-metrics | 2026-12-22 16:03 | |
 | T12 | Dashboard backend API | dashboard | T01, T11 | S | todo | | | | |
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | todo | | | | |
 | T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | todo | | | | Bugs found become new tasks |
