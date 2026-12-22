@@ -311,6 +311,11 @@ Add a line when you change or decide something that affects other tasks (and upd
   `restore_latest(lxd, name)` refuses if the container exists (never deletes), imports the newest backup whose file
   exists, starts it, returns its path. Extra: `age_s(name)` for the dashboard's backup age. **For T02:** the static IP
   must be set on the instance (e.g. `lxc config device override <c> eth0 ipv4.address=...`) so it survives export/import.
+- 2026-12-22 (T09): `simulate.py <failure>` injects and returns at once (exit 0 ok, 1 failed, 2 bad arguments); `all`
+  takes `--timeout S` and needs a running watchdog. The `all` table has an extra `result` column. If an injection fails,
+  its row in `injections` is consumed again. `delete` refuses to run when db has no backup file. `leak.py` fills memory
+  to 7 points above `memory_threshold_pct` (max 95 %) and holds it there, so the OOM killer does not end the leak before
+  it is detected. **For T12/T15:** run `simulate.py` as the same user as the watchdog (root), which owns `omega.db`.
 - 2026-12-21 (T08): `Watchdog(cfg, lxd, probes=None, clock=time.time, sleep=time.sleep, diagnose=None)` with
   `start()` and `tick()`; `watchdog.py --once` runs one round, `--config PATH` picks a config. Repairs are blocking:
   repair → wait `grace_period_s` (heartbeat keeps beating) → one re-check → next ladder step until `needs_human`.
