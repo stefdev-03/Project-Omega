@@ -163,4 +163,4 @@ multipass exec omega --working-directory /opt/omega -- sudo python3 simulate.py 
 | Port 5000 or 8080 is in use on the computer | Change the first number, for example `-L 5001:127.0.0.1:5000`, and open that port |
 | The VM's state is `Unknown` | Do not delete it. Tell the user. Restarting the computer may help |
 
-More problems and solutions: the [README](../README.md#troubleshooting).
+More problems and solutions: [usage and troubleshooting](usage.md#troubleshooting).
