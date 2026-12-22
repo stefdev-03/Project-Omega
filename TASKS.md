@@ -27,7 +27,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T11 | Metrics and cost calculations | ai | T01 | S | done | claude-leon | task/T11-metrics | 2026-12-22 16:16 | |
 | T12 | Dashboard backend API | dashboard | T01, T11 | S | done | martin | task/T12-dashboard-api | 2026-12-22 22:42 | |
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | done | marko | task/T13-dashboard-frontend | 2026-12-22 23:25 | |
-| T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | review | claude-stefan | task/T14-integration | 2026-12-23 00:23 | Passed 3 times in a row, 15 of 15 repaired: docs/results.md on the branch |
+| T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | done | claude-stefan | task/T14-integration | 2026-12-23 00:35 | Passed 3 times in a row, 15 of 15 repaired: docs/results.md |
 | T15 | README + update the project documentation | docs | T14 (soft) | S | done | marko | task/T15-docs | 2026-12-22 23:37 | Measured times still missing: add them after T14 |
 | T16 | Demo script + presentation material | docs | T14 | S | review | marko | task/T16-demo | 2026-12-22 23:37 | Merged, not done yet: needs one full team rehearsal, and the results slide needs T14 |
 | T17 | (stretch) GitHub Actions running pytest | testing | T01 | S | todo | | | | Only if repo is on GitHub |
@@ -38,7 +38,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T22 | False `network` incident at every VM start: the watchdog starts before the containers have finished booting. Wait for them (with a time limit) before the first checks count | monitoring | T08 | S | done | claude-stefan | task/T22-boot-wait | 2026-12-22 23:36 | Seen on the VM in T02; it heals itself, but adds a fake incident, downtime and cost |
 | T23 | Dashboard shows STALE during a restore: importing a backup blocks the watchdog, so the heartbeat stops (18 s old, limit 10 s). Keep beating during repairs | monitoring | T08 | S | done | claude-stefan | task/T23-heartbeat-repair | 2026-12-23 00:00 | Measured on a VM after T21; visible in the `delete` demo |
 | T24 | `provision.sh` hangs forever at "Container db" when run without a terminal: `lxc init` waits for settings on stdin | containers | T02 | S | done | claude-stefan | task/T24-provision-stdin | 2026-12-23 00:00 | Normal runs from a terminal are not affected |
-| T25 | VM setup guide that an AI agent can follow (`docs/vm-setup.md`) | docs | T14 (soft) | S | review | claude-stefan | task/T25-vm-setup | 2026-12-23 00:32 | |
+| T25 | VM setup guide that an AI agent can follow (`docs/vm-setup.md`) | docs | T14 (soft) | S | done | claude-stefan | task/T25-vm-setup | 2026-12-23 00:35 | |
 
 Suggested parallel start (no waiting): **T01, T02, T03, T04, T13**. After T01 merges: T05, T06, T07, T09, T10, T11, T12.
 
