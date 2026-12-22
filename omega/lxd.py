@@ -32,6 +32,11 @@ def parse_size(text: str) -> int:
 
 # ---------------------------------------------------------------- real LXD
 
+# "Error: Instance not found" or "Error: not found", but not "Storage pool not found"
+# or "lxc: command not found": those say nothing about the container.
+_NOT_FOUND = re.compile(r"(?:^|:\s*)(?:instance\s+)?not found\.?$", re.IGNORECASE)
+
+
 class LXD:
     def __init__(self, binary: str = "lxc"):
         self.binary = binary
@@ -48,17 +53,35 @@ class LXD:
         return proc
 
     def _query(self, path: str) -> dict | None:
+        """GET a path from the LXD API. None only if LXD says the instance is not there."""
         proc = self._run(["query", path], check=False)
         if proc.returncode != 0:
-            return None
-        return json.loads(proc.stdout)
+            message = (proc.stderr or proc.stdout or "").strip()
+            if _NOT_FOUND.search(message):
+                return None
+            raise LXDError(f"lxc query {path} failed: {message or f'exit {proc.returncode}'}")
+        try:
+            data = json.loads(proc.stdout)
+        except ValueError as e:
+            raise LXDError(f"lxc query {path} returned invalid JSON: {proc.stdout[:200]!r}") from e
+        if not isinstance(data, dict):
+            raise LXDError(f"lxc query {path} returned no data")
+        return data
 
     def exists(self, name: str) -> bool:
         return self.state(name) is not None
 
     def state(self, name: str) -> str | None:
+        """"Running", "Stopped", ... or None if the instance does not exist.
+
+        Raises LXDError if LXD itself does not answer: then we do not know.
+        """
         data = self._query(f"/1.0/instances/{name}/state")
-        return data.get("status") if data else None
+        if data is None:
+            return None
+        if not data.get("status"):
+            raise LXDError(f"LXD reported no status for {name}")
+        return data["status"]
 
     def start(self, name: str) -> None:
         self._run(["start", name], timeout=60)
@@ -80,7 +103,7 @@ class LXD:
     def memory(self, name: str) -> tuple[int, int]:
         """(usage bytes, limit bytes). Limit falls back to what LXD reports as total."""
         data = self._query(f"/1.0/instances/{name}/state")
-        if not data:
+        if data is None:
             raise LXDError(f"instance {name} not found")
         mem = data.get("memory") or {}
         usage = int(mem.get("usage") or 0)

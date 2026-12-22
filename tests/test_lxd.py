@@ -3,6 +3,7 @@ import subprocess
 
 import pytest
 
+from omega.checks import check
 from omega.lxd import LXD, FakeLXD, LXDError, parse_size
 
 
@@ -94,7 +95,7 @@ def test_fake_forced_exec_result(lxd):
 # ---------------------------------------------------------------- real LXD (subprocess mocked)
 
 class FakeRun:
-    """Replaces subprocess.run: maps argument tuples to (returncode, stdout)."""
+    """Replaces subprocess.run: maps argument tuples to (returncode, stdout[, stderr])."""
 
     def __init__(self, table):
         self.table = table
@@ -102,16 +103,53 @@ class FakeRun:
 
     def __call__(self, args, **kw):
         self.seen.append(args)
-        rc, out = self.table.get(tuple(args[1:]), (1, ""))
-        return subprocess.CompletedProcess(args, rc, stdout=out, stderr="" if rc == 0 else "error")
+        rc, out, *err = self.table.get(tuple(args[1:]), (1, ""))
+        stderr = err[0] if err else ("" if rc == 0 else "error")
+        return subprocess.CompletedProcess(args, rc, stdout=out, stderr=stderr)
 
 
 def test_real_state_and_exists(monkeypatch):
-    run = FakeRun({("query", "/1.0/instances/web/state"): (0, json.dumps({"status": "Running"}))})
+    run = FakeRun({("query", "/1.0/instances/web/state"): (0, json.dumps({"status": "Running"})),
+                   ("query", "/1.0/instances/db/state"): (1, "", "Error: Instance not found\n")})
     monkeypatch.setattr(subprocess, "run", run)
     lxd = LXD()
     assert lxd.state("web") == "Running" and lxd.exists("web")
     assert lxd.state("db") is None and not lxd.exists("db")
+    with pytest.raises(LXDError, match="not found"):
+        lxd.memory("db")
+
+
+@pytest.mark.parametrize("stderr,missing", [
+    ("Error: not found", True),
+    ('Error: Failed fetching instance "db": Instance not found', True),
+    ("Error: Get \"http://unix.socket/1.0\": dial unix /var/snap/lxd/common/lxd/unix.socket: connect: connection refused", False),
+    ("Error: LXD unix socket not accessible: permission denied", False),
+    ("Error: Storage pool not found", False),
+    ("lxc: command not found", False),
+    ("", False),
+])
+def test_real_only_not_found_means_missing(monkeypatch, stderr, missing):
+    monkeypatch.setattr(subprocess, "run", FakeRun({("query", "/1.0/instances/db/state"): (1, "", stderr)}))
+    if missing:
+        assert LXD().state("db") is None and not LXD().exists("db")
+    else:
+        for call in (LXD().state, LXD().exists, LXD().memory):
+            with pytest.raises(LXDError):
+                call("db")
+
+
+@pytest.mark.parametrize("stdout", ["", "not json", "null", "{}"])
+def test_real_unusable_answer_is_an_error_not_missing(monkeypatch, stdout):
+    monkeypatch.setattr(subprocess, "run", FakeRun({("query", "/1.0/instances/db/state"): (0, stdout)}))
+    with pytest.raises(LXDError):
+        LXD().exists("db")
+
+
+def test_lxd_outage_is_not_a_deleted_container(monkeypatch, cfg):
+    """T20: the health check must raise (watchdog skips the round), not report `deleted`."""
+    monkeypatch.setattr(subprocess, "run", FakeRun({}))      # every lxc command fails
+    with pytest.raises(LXDError):
+        check("db", cfg, LXD())
 
 
 def test_real_memory_uses_limit(monkeypatch):

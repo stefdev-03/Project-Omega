@@ -237,7 +237,8 @@ Output: exactly this JSON, stored in `diagnoses`:
 ```python
 class LXD:   # real one: calls the `lxc` CLI; FakeLXD has the same methods with in-memory state
     def exists(self, name) -> bool
-    def state(self, name) -> str | None            # "Running", "Stopped", or None if missing
+    def state(self, name) -> str | None            # "Running", "Stopped", or None if missing;
+                                                   # exists/state raise LXDError if LXD itself fails
     def start(self, name); def stop(self, name, force=True); def restart(self, name)
     def exec(self, name, cmd: list[str], timeout=10) -> tuple[int, str]   # (exit code, output)
     def memory(self, name) -> tuple[int, int]      # (usage bytes, limit bytes)
@@ -366,3 +367,5 @@ Add a line when you change or decide something that affects other tasks (and upd
   those files too (`tests/test_dashboard_page.py` compares their keys). Chart.js 4.6.3 comes from the CDN with an integrity
   hash; without internet the page shows a table instead of the charts. The font (Archivo, OFL) is in the repo. The trigger
   buttons are off while the watchdog is STALE or their container is not healthy, so failures are shown one at a time.
+- 2026-12-22 (T20): `LXD.exists`/`state` say "missing" only when LXD answers "not found". Any other failure (LXD down,
+  socket refused, bad answer) raises `LXDError`, so the watchdog skips the round instead of opening a `deleted` incident.
