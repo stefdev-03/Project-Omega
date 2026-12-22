@@ -26,6 +26,9 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run this with sudo"
 [[ "$DB_PASSWORD" =~ ^[A-Za-z0-9_.-]+$ ]] || die "DB_PASSWORD may only contain letters, digits and _ . -"
 cd /
+# `lxc init` reads settings from stdin if that is not a terminal, and would wait forever
+# when the script is started by another program. Nothing here needs input.
+exec </dev/null
 
 # ---------------------------------------------------------------- host
 
