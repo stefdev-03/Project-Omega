@@ -15,7 +15,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | ID  | Task | Area | Depends on | Size | Status | Owner | Branch | Updated | Notes |
 |-----|------|------|------------|------|--------|-------|--------|---------|-------|
 | T01 | Foundation: package skeleton, config, store, LXD adapter + FakeLXD | core | none | M | done | claude-stefan | task/T01-foundation | 2026-12-21 11:55 | Do this first: it unblocks most tasks |
-| T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | review | claude-stefan | task/T02-provisioning | 2026-12-22 16:48 | |
+| T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | done | claude-stefan | task/T02-provisioning | 2026-12-22 16:55 | |
 | T03 | Web shop app with /health and /ready | containers | none | M | done | claude-stefan | task/T03-web-shop | 2026-12-22 15:34 | |
 | T04 | Database schema, seed data, Postgres network config | containers | none | S | done | claude-stefan | task/T04-database | 2026-12-22 15:25 | |
 | T05 | Layered health checks | monitoring | T01 | M | done | claude-stefan | task/T05-health-checks | 2026-12-21 12:22 | |
