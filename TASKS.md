@@ -23,7 +23,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T07 | Backups: export, prune, restore | recovery | T01 | S | done | claude-stefan | task/T07-backups | 2026-12-21 12:14 | |
 | T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | done | claude-leon | task/T08-watchdog | 2026-12-21 22:21 | |
 | T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | done | claude-leon | task/T09-simulation | 2026-12-22 16:16 | |
-| T10 | AI diagnosis + template fallback | ai | T01 | M | claimed | claude-stefan | task/T10-ai-diagnosis | 2026-12-22 22:30 | |
+| T10 | AI diagnosis + template fallback | ai | T01 | M | review | claude-stefan | task/T10-ai-diagnosis | 2026-12-22 22:33 | One real API call still to verify (needs a key): `python3 -m omega.ai` should print `source: ai` |
 | T11 | Metrics and cost calculations | ai | T01 | S | done | claude-leon | task/T11-metrics | 2026-12-22 16:16 | |
 | T12 | Dashboard backend API | dashboard | T01, T11 | S | todo | | | | |
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | todo | | | | |
