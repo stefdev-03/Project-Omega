@@ -38,6 +38,9 @@ INJECTION_WINDOW_S = 120
 # failures where the container is gone or not running, so `lxc exec` cannot read logs
 NO_LOG_TYPES = ("deleted", "stopped")
 
+# what a container that is still booting looks like; `deleted` and `memory` are never that
+BOOT_TYPES = ("stopped", "network", "crash", "freeze")
+
 BACKUP_RETRY_S = 60   # after a failed backup, wait this long before trying again
 EXPORT_WAIT_S = 60    # a restore waits at most this long for a running export of the same container
 
@@ -87,6 +90,7 @@ class Watchdog:
         self.needs_human: set[str] = set()   # containers we stopped touching
         self.last_ok: dict[str, bool] = {}   # result of the latest check, for backups
         self.started_at: float | None = None
+        self.booting: set[str] = set()       # not healthy yet since the watchdog started
         self.spawn = spawn                   # runs a backup export; tests pass their own
         self.backup_job: BackupJob | None = None
         self.backup_retry_at: dict[str, float] = {}
@@ -108,6 +112,8 @@ class Watchdog:
             self.last_ok[name] = False
             return None
         self.last_ok[name] = r.ok
+        if r.ok:
+            self.booting.discard(name)
         if not r.ok and self.backup_job and self.backup_job.name == name:
             self.backup_job.spoiled = True
         return r
@@ -217,6 +223,7 @@ class Watchdog:
         store.init_db(self.cfg["db_path"])
         store.reset_heartbeat("watchdog")
         self.started_at = self.clock()
+        self.booting = set(self.cfg["repair_order"])
         self._beat()
         self._log("OK", f"watchdog started, checking {', '.join(self.cfg['repair_order'])} "
                         f"every {self.cfg['check_interval_s']}s")
@@ -243,6 +250,10 @@ class Watchdog:
                 self._log("OK", f"{name} is healthy again, watching it again")
             return
 
+        if self._still_booting(name, r):
+            store.set_status(name, "recovering", f"still booting: {r.detail}", at=self.clock())
+            return
+
         confirmed = self.tracker.update(name, r, now=self.clock())
         if r.ok:
             store.set_status(name, "healthy", r.detail, at=self.clock())
@@ -251,6 +262,16 @@ class Watchdog:
             store.set_status(name, "failing", r.detail, at=self.clock())
             return
         self._incident(name)
+
+    def _still_booting(self, name: str, r: Result) -> bool:
+        """After a VM start the watchdog is up before the containers are: give each one
+        `boot_wait_s` to pass its first check before its failures count."""
+        if name not in self.booting:
+            return False
+        if r.failure_type in BOOT_TYPES and self.clock() - self.started_at < self.cfg.get("boot_wait_s", 60):
+            return True
+        self.booting.discard(name)
+        return False
 
     def _incident(self, name: str) -> None:
         info = self.tracker.info(name)

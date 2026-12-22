@@ -6,7 +6,7 @@ import pytest
 
 from omega import store, watchdog
 from omega.checks import FakeProbes
-from omega.lxd import FakeLXD
+from omega.lxd import FakeInstance, FakeLXD
 from omega.watchdog import Watchdog, downtime_cost
 
 T0 = 1_000_000.0
@@ -373,6 +373,70 @@ def test_default_export_runs_in_a_real_thread(db, cfg, lxd):
     w.finish_backups()
     assert store.latest_backup("db") and store.latest_backup("web")
     assert threading.current_thread() not in threads
+
+
+# ---------------------------------------------------------------- VM start (T22)
+
+@pytest.fixture
+def boot(db, cfg, lxd, clock):
+    """Starts a watchdog while web is in the given state, like right after a VM start."""
+    def start(**web):
+        for key, value in web.items():
+            setattr(lxd.instances["web"], key, value)
+        w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep,
+                     diagnose=lambda i: None, spawn=inline)
+        w.start()
+        return w
+    return start
+
+
+@pytest.mark.parametrize("web", [{"status": "Stopped"}, {"net_up": False}, {"app_running": False},
+                                 {"app_frozen": True}])
+def test_no_incident_while_a_container_boots(boot, lxd, clock, web):
+    w = boot(**web)
+    tick(w, clock, 5)
+    assert store.list_incidents(10) == []
+    assert not any(c[0] in ("exec", "start", "restart") for c in lxd.calls)
+    status = store.get_status()["web"]
+    assert status["state"] == "recovering" and "booting" in status["detail"]
+
+    lxd.instances["web"] = FakeInstance()             # done booting
+    tick(w, clock)
+    assert store.get_status()["web"]["state"] == "healthy"
+    assert store.list_incidents(10) == []
+    assert store.latest_backup("web") is not None     # the start backup is made once it is up
+
+
+def test_after_the_first_good_check_failures_count_at_once(boot, lxd, clock):
+    w = boot(net_up=False)
+    tick(w, clock)
+    lxd.instances["web"].net_up = True
+    tick(w, clock)
+    lxd.crash_app("web")                              # well within boot_wait_s
+    tick(w, clock, 2)
+    assert only_incident()["failure_type"] == "crash"
+
+
+def test_boot_wait_has_a_limit(boot, lxd, clock, cfg):
+    w = boot(net_up=False)
+    clock.sleep(cfg["boot_wait_s"])
+    tick(w, clock, 2)
+    inc = only_incident()
+    assert inc["failure_type"] == "network" and inc["status"] == "recovered"
+
+
+def test_booting_web_does_not_delay_db(boot, lxd, clock):
+    w = boot(net_up=False)
+    lxd.crash_app("db")
+    tick(w, clock, 2)
+    assert only_incident()["container"] == "db"
+
+
+def test_deleted_container_counts_even_during_boot(boot, lxd, clock):
+    lxd.delete("db")
+    w = boot()
+    tick(w, clock, 2)
+    assert only_incident()["failure_type"] == "deleted"
 
 
 # ---------------------------------------------------------------- entry point

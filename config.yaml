@@ -3,6 +3,7 @@ db_path: omega.db
 check_interval_s: 3
 fail_threshold: 2          # consecutive failed checks before an incident
 grace_period_s: 10
+boot_wait_s: 60            # after the watchdog starts, containers get this long to finish booting
 max_attempts: 3
 memory_threshold_pct: 85
 cost_per_second: 0.73

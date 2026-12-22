@@ -3,7 +3,7 @@ from omega import config
 
 def test_repo_config_loads_with_contract_keys():
     c = config.load()
-    for key in ("db_path", "check_interval_s", "fail_threshold", "grace_period_s", "max_attempts",
+    for key in ("db_path", "check_interval_s", "fail_threshold", "grace_period_s", "boot_wait_s", "max_attempts",
                 "memory_threshold_pct", "cost_per_second", "containers", "repair_order",
                 "backup", "ai", "dashboard"):
         assert key in c
