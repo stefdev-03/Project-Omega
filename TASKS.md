@@ -29,7 +29,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | done | marko | task/T13-dashboard-frontend | 2026-12-22 23:25 | |
 | T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | todo | | | | Bugs found become new tasks |
 | T15 | README + update the project documentation | docs | T14 (soft) | S | review | marko | task/T15-docs | 2026-12-22 23:35 | Measured times still missing: add them after T14 |
-| T16 | Demo script + presentation material | docs | T14 | S | claimed | marko | task/T16-demo | 2026-12-22 23:35 | |
+| T16 | Demo script + presentation material | docs | T14 | S | review | marko | task/T16-demo | 2026-12-22 23:35 | Not done yet: needs one full team rehearsal, and the results slide needs T14 |
 | T17 | (stretch) GitHub Actions running pytest | testing | T01 | S | todo | | | | Only if repo is on GitHub |
 | T18 | (stretch) Alert on `needs_human` (Discord/email webhook) | monitoring | T08 | S | todo | | | | |
 | T19 | (stretch) Local LLM provider (Ollama) | ai | T10 | S | todo | | | | |
