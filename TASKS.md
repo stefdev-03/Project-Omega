@@ -38,6 +38,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T22 | False `network` incident at every VM start: the watchdog starts before the containers have finished booting. Wait for them (with a time limit) before the first checks count | monitoring | T08 | S | done | claude-stefan | task/T22-boot-wait | 2026-12-22 23:36 | Seen on the VM in T02; it heals itself, but adds a fake incident, downtime and cost |
 | T23 | Dashboard shows STALE during a restore: importing a backup blocks the watchdog, so the heartbeat stops (18 s old, limit 10 s). Keep beating during repairs | monitoring | T08 | S | done | claude-stefan | task/T23-heartbeat-repair | 2026-12-23 00:00 | Measured on a VM after T21; visible in the `delete` demo |
 | T24 | `provision.sh` hangs forever at "Container db" when run without a terminal: `lxc init` waits for settings on stdin | containers | T02 | S | done | claude-stefan | task/T24-provision-stdin | 2026-12-23 00:00 | Normal runs from a terminal are not affected |
+| T25 | VM setup guide that an AI agent can follow (`docs/vm-setup.md`) | docs | T14 (soft) | S | claimed | claude-stefan | task/T25-vm-setup | 2026-12-23 00:29 | |
 
 Suggested parallel start (no waiting): **T01, T02, T03, T04, T13**. After T01 merges: T05, T06, T07, T09, T10, T11, T12.
 
