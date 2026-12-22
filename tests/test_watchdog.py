@@ -1,5 +1,6 @@
 """T08: watchdog loop, end to end with FakeLXD + FakeProbes and a fake clock."""
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -208,6 +209,26 @@ def test_heartbeat_keeps_beating_during_the_grace_period(wd, lxd, clock):
     hb = store.get_heartbeat()
     assert hb["ts"] == pytest.approx(clock())
     assert hb["started_at"] == pytest.approx(T0)
+
+
+def test_heartbeat_keeps_beating_during_a_slow_restore(wd, lxd, clock, monkeypatch):
+    monkeypatch.setattr(watchdog, "REPAIR_BEAT_S", 0.01)
+    real_import, beaten = lxd.import_, []
+
+    def slow_import(path):
+        clock.sleep(30)                               # as long as a real import can take
+        deadline = time.monotonic() + 5
+        while store.get_heartbeat()["ts"] < clock() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        beaten.append(store.get_heartbeat()["ts"] == clock())
+        real_import(path)
+
+    monkeypatch.setattr(lxd, "import_", slow_import)
+    lxd.delete("db")
+    tick(wd, clock, 2)
+    assert beaten == [True]
+    assert only_incident()["status"] == "recovered"
+    assert not any(t.name == "repair-heartbeat" for t in threading.enumerate())
 
 
 def test_log_line_format(capsys):

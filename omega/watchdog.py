@@ -12,13 +12,14 @@ repair, wait the grace period, re-check, escalate if still broken, close the
 incident with downtime + cost, then hand it to the AI (in the background).
 
 One main loop on purpose (PLAN §2 #13): one container is repaired at a time.
-While waiting out a grace period the heartbeat keeps beating, so the dashboard
-does not report the watchdog as STALE during a repair. Only the slow part of a
+The heartbeat keeps beating during a repair and its grace period, so the dashboard
+does not report the watchdog as STALE meanwhile. Only the slow part of a
 backup, the export, runs in a background thread; checks and repairs go on meanwhile.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import sys
 import threading
@@ -41,6 +42,7 @@ NO_LOG_TYPES = ("deleted", "stopped")
 # what a container that is still booting looks like; `deleted` and `memory` are never that
 BOOT_TYPES = ("stopped", "network", "crash", "freeze")
 
+REPAIR_BEAT_S = 2     # heartbeat interval while a repair command runs
 BACKUP_RETRY_S = 60   # after a failed backup, wait this long before trying again
 EXPORT_WAIT_S = 60    # a restore waits at most this long for a running export of the same container
 
@@ -124,6 +126,28 @@ class Watchdog:
         while (left := end - self.clock()) > 0:
             self.sleep(min(1.0, left))
             self._beat()
+
+    @contextlib.contextmanager
+    def _keep_beating(self):
+        """Beat from a helper thread while the block runs: restoring a backup takes longer
+        than the 10 s after which the dashboard says STALE. Every `lxc` call has a timeout,
+        so a stuck repair cannot keep us looking alive forever."""
+        stop = threading.Event()
+
+        def beat():
+            while not stop.wait(REPAIR_BEAT_S):
+                try:
+                    self._beat()
+                except Exception as e:   # e.g. database locked: try again next time
+                    self._log("FAIL", f"heartbeat failed: {e}")
+
+        thread = threading.Thread(target=beat, name="repair-heartbeat", daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            thread.join()
 
     def _start_ai(self, incident_id: int) -> None:
         if self.diagnose is None:
@@ -293,7 +317,8 @@ class Watchdog:
             if (attempt <= self.cfg.get("max_attempts", 3)
                     and recovery.ladder_step(ftype, attempt) == "restore_from_backup"):
                 self._wait_for_export(name)
-            res = recovery.repair(name, ftype, attempt, incident_id=incident_id, cfg=self.cfg, lxd=self.lxd)
+            with self._keep_beating():
+                res = recovery.repair(name, ftype, attempt, incident_id=incident_id, cfg=self.cfg, lxd=self.lxd)
             if res.needs_human:
                 self.needs_human.add(name)
                 self._log("FAIL", f"{name}: {res.detail}, needs a human")
