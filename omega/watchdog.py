@@ -23,7 +23,7 @@ import sys
 import time
 import traceback
 
-from omega import ai, backup, config, recovery, store
+from omega import ai, backup, config, metrics, recovery, store
 from omega.checks import FailureTracker, HostProbes, Result, check
 from omega.lxd import LXD, LXDError
 
@@ -45,14 +45,9 @@ def log(tag: str, msg: str, at: float | None = None) -> None:
 
 
 def downtime_cost(incident: dict, recovered_at: float, cost_per_second: float) -> tuple[float, float]:
-    """PLAN §5: downtime = recovered_at - (injected_at or last_good_at), cost = downtime x rate.
-
-    Kept here until T11 (metrics.py) lands; T11 may swap this for its own functions.
-    """
-    start = incident.get("injected_at") or incident.get("last_good_at") \
-        or incident.get("first_bad_at") or incident["detected_at"]
-    downtime = max(0.0, recovered_at - start)
-    return round(downtime, 2), round(downtime * cost_per_second, 2)
+    """Downtime and cost of an incident per PLAN §5 (see metrics.py), rounded for storage."""
+    down = metrics.downtime(incident, recovered_at)
+    return round(down, 2), metrics.cost(down, cost_per_second)
 
 
 class Watchdog:

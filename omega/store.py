@@ -288,6 +288,18 @@ def delete_backup(backup_id: int) -> None:
 
 # ---------------------------------------------------------------- summary
 
+def downtime_since(since: float) -> float:
+    """Seconds of downtime after `since` (recovered incidents only).
+
+    An outage that began before `since` counts only for the part after it.
+    """
+    with _conn() as c:
+        row = c.execute("SELECT COALESCE(SUM(recovered_at - MAX(recovered_at - downtime_s, ?)), 0) AS down"
+                        " FROM incidents WHERE status='recovered' AND recovered_at > ?",
+                        (since, since)).fetchone()
+    return row["down"]
+
+
 def summary() -> dict:
     """Raw totals for the dashboard. metrics.py (T11) adds availability etc.
 

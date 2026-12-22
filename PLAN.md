@@ -329,3 +329,9 @@ Add a line when you change or decide something that affects other tasks (and upd
   Ubuntu packages `python3-flask python3-psycopg` in `web` (`shop.service` uses `/usr/bin/python3`), and put optional
   settings in `/etc/omega-shop.env`. While the db is down, pages and `/ready` answer 503 after at most about 2 s and
   `/health` stays 200. The root `requirements.txt` now has `psycopg`, only for `tests/test_shop.py`.
+- 2026-12-22 (T11): `metrics.detect_time(incident)`, `recover_time(incident, recovered_at=None)`,
+  `downtime(incident, recovered_at=None)`, `cost(downtime_s, cost_per_second)`, `availability(total_downtime_s,
+  elapsed_s)`. **For T12:** `metrics.summary(now=None)` returns the whole `/api/summary` body; `availability_pct` is
+  `null` if the watchdog never ran. Totals cover the whole database, availability only the time since the watchdog
+  started (new helper `store.downtime_since(ts)`). Incidents that are still `open` or `needs_human` have no downtime
+  yet, so they do not lower the availability. The watchdog now uses `metrics.py` for downtime and cost.
