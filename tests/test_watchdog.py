@@ -274,7 +274,7 @@ def test_no_backup_while_broken(wd, lxd, clock, cfg):
     assert len(store.list_backups("db")) == 2         # db is healthy and due
 
 
-# ---------------------------------------------------------------- backups in the background (T21)
+# ---------------------------------------------------------------- backups in the background
 
 @pytest.fixture
 def slow(wd, clock, cfg):
@@ -396,7 +396,7 @@ def test_default_export_runs_in_a_real_thread(db, cfg, lxd):
     assert threading.current_thread() not in threads
 
 
-# ---------------------------------------------------------------- VM start (T22)
+# ---------------------------------------------------------------- VM start
 
 @pytest.fixture
 def boot(db, cfg, lxd, clock):

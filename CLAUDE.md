@@ -15,8 +15,7 @@ Design and contracts: [PLAN.md](PLAN.md). This is a school project: keep it simp
    ```
 2. In `TASKS.md`, pick a task whose **Status is `todo`** and whose dependencies are `done` (or only `(soft)`).
    Prefer tasks that unblock others (see "Suggested parallel start"). **Only one active claim per agent.**
-3. Edit **only that task's line**: Status `claimed`, Owner `<your name or agent id>`, Branch `task/<ID>-<short-name>`,
-   Updated `<YYYY-MM-DD HH:MM>`.
+3. Edit **only that task's line**: Status `claimed`, Owner `<your name or agent id>`, Branch `task/<ID>-<short-name>`.
 4. Commit and push the claim **by itself, straight to `main`, before writing any code**:
    ```
    git add TASKS.md
@@ -73,7 +72,7 @@ you first, in a PR comment or the Notes column.
 
 - Branch: `task/<ID>-<short-name>`, e.g. `task/T10-ai-diagnosis`.
 - Commit message starts with the task ID: `T10: add template fallback`.
-- Board-only commits: `claim: T10 …`, `status: T10 review`, `status: T10 done`, `task: add T20 …`.
+- Board-only commits: `claim: T10 …`, `status: T10 review`, `status: T10 done`, `task: add T<ID> …`.
 - Never force-push `main`. Never commit `omega.db`, `backups/`, `.env` or API keys.
 
 ## 6. Technical ground rules

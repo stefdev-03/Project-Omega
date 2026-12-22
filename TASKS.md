@@ -12,33 +12,24 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 > One line per task. When claiming or updating, change **only your task's line**.
 > New tasks go at the **bottom** of the table with the next free number.
 
-| ID  | Task | Area | Depends on | Size | Status | Owner | Branch | Updated | Notes |
-|-----|------|------|------------|------|--------|-------|--------|---------|-------|
-| T01 | Foundation: package skeleton, config, store, LXD adapter + FakeLXD | core | none | M | done | claude-stefan | task/T01-foundation | 2026-12-21 11:55 | Do this first: it unblocks most tasks |
-| T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | done | claude-stefan | task/T02-provisioning | 2026-12-22 16:55 | |
-| T03 | Web shop app with /health and /ready | containers | none | M | done | claude-stefan | task/T03-web-shop | 2026-12-22 15:34 | |
-| T04 | Database schema, seed data, Postgres network config | containers | none | S | done | claude-stefan | task/T04-database | 2026-12-22 15:25 | |
-| T05 | Layered health checks | monitoring | T01 | M | done | claude-stefan | task/T05-health-checks | 2026-12-21 12:22 | |
-| T06 | Recovery actions + escalation ladder | recovery | T01, T07 (soft) | M | done | claude-stefan | task/T06-recovery | 2026-12-21 12:06 | |
-| T07 | Backups: export, prune, restore | recovery | T01 | S | done | claude-stefan | task/T07-backups | 2026-12-21 12:14 | |
-| T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | done | claude-leon | task/T08-watchdog | 2026-12-21 22:21 | |
-| T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | done | claude-leon | task/T09-simulation | 2026-12-22 16:16 | |
-| T10 | AI diagnosis + template fallback | ai | T01 | M | done | claude-stefan | task/T10-ai-diagnosis | 2026-12-22 22:37 | Team decision: no API key, so the demo uses the template texts. The real API call was never tested; to try it, set a key and run `python3 -m omega.ai` |
-| T11 | Metrics and cost calculations | ai | T01 | S | done | claude-leon | task/T11-metrics | 2026-12-22 16:16 | |
-| T12 | Dashboard backend API | dashboard | T01, T11 | S | done | martin | task/T12-dashboard-api | 2026-12-22 22:42 | |
-| T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | done | marko | task/T13-dashboard-frontend | 2026-12-22 23:25 | |
-| T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | done | claude-stefan | task/T14-integration | 2026-12-23 00:35 | Passed 3 times in a row, 15 of 15 repaired: docs/results.md |
-| T15 | README + update the project documentation | docs | T14 (soft) | S | done | marko | task/T15-docs | 2026-12-22 23:37 | Measured times still missing: add them after T14 |
-| T16 | Demo script + presentation material | docs | T14 | S | review | marko | task/T16-demo | 2026-12-22 23:37 | Merged, not done yet: needs one full team rehearsal, and the results slide needs T14 |
-| T17 | (stretch) GitHub Actions running pytest | testing | T01 | S | todo | | | | Only if repo is on GitHub |
-| T18 | (stretch) Alert on `needs_human` (Discord/email webhook) | monitoring | T08 | S | todo | | | | |
-| T19 | (stretch) Local LLM provider (Ollama) | ai | T10 | S | todo | | | | |
-| T20 | Bug: `LXD.state`/`exists` report a container as missing when LXD itself fails; raise `LXDError` unless it is really "not found" | core | T01 | S | done | claude-stefan | task/T20-lxd-errors | 2026-12-22 23:36 | Watchdog would open false `deleted` incidents; see `_query` in omega/lxd.py |
-| T21 | Backups block the watchdog: exporting db + web takes about 2 min (50-60 s each) with no health checks and no heartbeat (dashboard shows STALE). Make it faster or run it in the background | recovery | T07, T08 | S | done | claude-stefan | task/T21-background-backups | 2026-12-22 23:36 | Measured on the VM in T02. Idea: lighter compression in `LXD.export`; do it before T14 |
-| T22 | False `network` incident at every VM start: the watchdog starts before the containers have finished booting. Wait for them (with a time limit) before the first checks count | monitoring | T08 | S | done | claude-stefan | task/T22-boot-wait | 2026-12-22 23:36 | Seen on the VM in T02; it heals itself, but adds a fake incident, downtime and cost |
-| T23 | Dashboard shows STALE during a restore: importing a backup blocks the watchdog, so the heartbeat stops (18 s old, limit 10 s). Keep beating during repairs | monitoring | T08 | S | done | claude-stefan | task/T23-heartbeat-repair | 2026-12-23 00:00 | Measured on a VM after T21; visible in the `delete` demo |
-| T24 | `provision.sh` hangs forever at "Container db" when run without a terminal: `lxc init` waits for settings on stdin | containers | T02 | S | done | claude-stefan | task/T24-provision-stdin | 2026-12-23 00:00 | Normal runs from a terminal are not affected |
-| T25 | VM setup guide that an AI agent can follow (`docs/vm-setup.md`) | docs | T14 (soft) | S | done | claude-stefan | task/T25-vm-setup | 2026-12-23 00:35 | |
+| ID  | Task | Area | Depends on | Size | Status | Owner | Branch | Notes |
+|-----|------|------|------------|------|--------|-------|--------|-------|
+| T01 | Foundation: package skeleton, config, store, LXD adapter + FakeLXD | core | none | M | done | stefan | task/T01-foundation | Do this first: it unblocks most tasks |
+| T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | done | stefan | task/T02-provisioning | |
+| T03 | Web shop app with /health and /ready | containers | none | M | done | stefan | task/T03-web-shop | |
+| T04 | Database schema, seed data, Postgres network config | containers | none | S | done | stefan | task/T04-database | |
+| T05 | Layered health checks | monitoring | T01 | M | done | stefan | task/T05-health-checks | |
+| T06 | Recovery actions + escalation ladder | recovery | T01, T07 (soft) | M | done | stefan | task/T06-recovery | |
+| T07 | Backups: export, prune, restore | recovery | T01 | S | done | stefan | task/T07-backups | |
+| T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | done | leon | task/T08-watchdog | |
+| T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | done | leon | task/T09-simulation | |
+| T10 | AI diagnosis + template fallback | ai | T01 | M | done | stefan | task/T10-ai-diagnosis | Team decision: no API key, so the demo uses the template texts. The real API call was never tested; to try it, set a key and run `python3 -m omega.ai` |
+| T11 | Metrics and cost calculations | ai | T01 | S | done | leon | task/T11-metrics | |
+| T12 | Dashboard backend API | dashboard | T01, T11 | S | done | martin | task/T12-dashboard-api | |
+| T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | done | marko | task/T13-dashboard-frontend | |
+| T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | done | stefan | task/T14-integration | Passed 3 times in a row, 15 of 15 repaired: docs/results.md |
+| T15 | README + update the project documentation | docs | T14 (soft) | S | done | marko | task/T15-docs | Measured times still missing: add them after T14 |
+| T16 | Demo script + presentation material | docs | T14 | S | review | marko | task/T16-demo | Merged, not done yet: needs one full team rehearsal, and the results slide needs T14 |
 
 Suggested parallel start (no waiting): **T01, T02, T03, T04, T13**. After T01 merges: T05, T06, T07, T09, T10, T11, T12.
 

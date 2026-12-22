@@ -288,37 +288,37 @@ Each command first calls `store.record_injection(...)`.
 
 Add a line when you change or decide something that affects other tasks (and update the contract sections above).
 
-- 2026-12-21: plan created. LXD (snap) on Ubuntu 24.04, SQLite event store, Flask everywhere, polling dashboard.
-- 2026-12-21 (T01): `store.py` adds helpers beyond §6: `get_incident`, `open_incidents`, `set_logs`, `get_diagnosis`,
+- Plan created. LXD (snap) on Ubuntu 24.04, SQLite event store, Flask everywhere, polling dashboard.
+- T01: `store.py` adds helpers beyond §6: `get_incident`, `open_incidents`, `set_logs`, `get_diagnosis`,
   `get_status`, `get_heartbeat`, `reset_heartbeat`, `list_backups`, `delete_backup`. `add_action` takes optional
   `detail`. `take_injection(container, failure_type=None, since=0)`: `None` matches any type. `summary()` returns raw
   totals and per-type averages; availability % is left to `metrics.py` (T11). `LXD.exec` never raises: it returns
   `(124, msg)` on timeout. `FakeLXD` test helpers: `crash_app`, `freeze_app`, `break_network`, `fill_memory`,
   `healthy`, plus `calls`, `fail_ops` and `exec_results`. `config.load()` makes `db_path` and `backup.dir` absolute.
-- 2026-12-21 (T05): `check(container, cfg, lxd, probes=None)`: ping/TCP/HTTP run on the host through a `probes`
+- T05: `check(container, cfg, lxd, probes=None)`: ping/TCP/HTTP run on the host through a `probes`
   object, `HostProbes` by default; tests pass `FakeProbes(fake_lxd, cfg)`, which answers from FakeLXD state (use it
   in T08's end-to-end test too). `LXDError` from `exists`/`state` is raised to the caller (watchdog: log and skip the
   round, don't repair); a failed memory read skips step 4. `FailureTracker(threshold).update(name, result, now=None)`
   returns True while confirmed; `info(name)` gives `streak`, `failure_type`, `detail`, `first_bad_at`, `detected_at`,
   `last_good_at`; `reset(name)` after a repair keeps `last_good_at`.
-- 2026-12-21 (T06): `repair(container, failure_type, attempt, *, incident_id, cfg, lxd) -> RepairResult(action, ok,
+- T06: `repair(container, failure_type, attempt, *, incident_id, cfg, lxd) -> RepairResult(action, ok,
   needs_human, detail)`. `attempt` is 1-based; attempt N runs ladder step N (last step repeats); attempt >
   `max_attempts` marks the incident and status `needs_human` and runs nothing. `ok` = the command worked, not "healthy":
   the watchdog re-checks after the grace period. Actions never raise. **For T07:** `restore_from_backup` first checks
   `store.latest_backup(name)` and that its file exists, deletes the container if it still exists, then calls
   `backup.restore_latest(lxd, name)`, so `restore_latest` can assume the container is gone and must import + start it.
-- 2026-12-21 (T07): `backup_now(lxd, name, cfg=None, now=None) -> row` exports to
+- T07: `backup_now(lxd, name, cfg=None, now=None) -> row` exports to
   `<backup.dir>/<name>-YYYYmmdd-HHMMSS-mmm.tar.gz`, records it, then prunes to `backup.keep`; raises `LXDError` if the
   export fails (watchdog: log and carry on). `prune(name, keep)` keeps at least 1. `due(name, interval_s, now=None)`.
   `restore_latest(lxd, name)` refuses if the container exists (never deletes), imports the newest backup whose file
   exists, starts it, returns its path. Extra: `age_s(name)` for the dashboard's backup age. **For T02:** the static IP
   must be set on the instance (e.g. `lxc config device override <c> eth0 ipv4.address=...`) so it survives export/import.
-- 2026-12-22 (T09): `simulate.py <failure>` injects and returns at once (exit 0 ok, 1 failed, 2 bad arguments); `all`
+- T09: `simulate.py <failure>` injects and returns at once (exit 0 ok, 1 failed, 2 bad arguments); `all`
   takes `--timeout S` and needs a running watchdog. The `all` table has an extra `result` column. If an injection fails,
   its row in `injections` is consumed again. `delete` refuses to run when db has no backup file. `leak.py` fills memory
   to 7 points above `memory_threshold_pct` (max 95 %) and holds it there, so the OOM killer does not end the leak before
   it is detected. **For T12/T15:** run `simulate.py` as the same user as the watchdog (root), which owns `omega.db`.
-- 2026-12-21 (T08): `Watchdog(cfg, lxd, probes=None, clock=time.time, sleep=time.sleep, diagnose=None)` with
+- T08: `Watchdog(cfg, lxd, probes=None, clock=time.time, sleep=time.sleep, diagnose=None)` with
   `start()` and `tick()`; `watchdog.py --once` runs one round, `--config PATH` picks a config. Repairs are blocking:
   repair → wait `grace_period_s` (heartbeat keeps beating) → one re-check → next ladder step until `needs_human`.
   Downtime/cost are computed by `watchdog.downtime_cost()` per §5 until T11 lands (**T11** may replace it with
@@ -327,33 +327,33 @@ Add a line when you change or decide something that affects other tasks (and upd
   at once; until it exists the AI step is skipped with a log line. Backups (at start and every `interval_s`) are taken
   only of containers whose latest check passed. **For T02:** `provision/omega-watchdog.service` expects the repo at
   `/opt/omega` and runs as root; secrets go in `/etc/omega/omega.env`.
-- 2026-12-22 (T04): shop tables and columns are now a contract (§6b). **For T03:** start a new cart after an order,
+- T04: shop tables and columns are now a contract (§6b). **For T03:** start a new cart after an order,
   because `orders.cart_id` is unique; add to a cart with `ON CONFLICT (cart_id, product_id) DO UPDATE`. **For T02:**
   install `postgresql` in `db`, copy the whole `db/` folder in, then run `bash setup.sh` as root (optional env:
   `DB_PASSWORD`, `DB_ALLOW`, default `10.10.10.0/24`). It can be run again safely.
-- 2026-12-22 (T03): the shop reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `SHOP_SECRET` (signs the
+- T03: the shop reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `SHOP_SECRET` (signs the
   cart cookie) from the environment; the defaults work for the demo. **For T02:** copy `shop/` to `/opt/shop`, install the
   Ubuntu packages `python3-flask python3-psycopg` in `web` (`shop.service` uses `/usr/bin/python3`), and put optional
   settings in `/etc/omega-shop.env`. While the db is down, pages and `/ready` answer 503 after at most about 2 s and
   `/health` stays 200. The root `requirements.txt` now has `psycopg`, only for `tests/test_shop.py`.
-- 2026-12-22 (T11): `metrics.detect_time(incident)`, `recover_time(incident, recovered_at=None)`,
+- T11: `metrics.detect_time(incident)`, `recover_time(incident, recovered_at=None)`,
   `downtime(incident, recovered_at=None)`, `cost(downtime_s, cost_per_second)`, `availability(total_downtime_s,
   elapsed_s)`. **For T12:** `metrics.summary(now=None)` returns the whole `/api/summary` body; `availability_pct` is
   `null` if the watchdog never ran. Totals cover the whole database, availability only the time since the watchdog
   started (new helper `store.downtime_since(ts)`). Incidents that are still `open` or `needs_human` have no downtime
   yet, so they do not lower the availability. The watchdog now uses `metrics.py` for downtime and cost.
-- 2026-12-22 (T02): `sudo bash provision/provision.sh` builds everything and is also how to update: it keeps the containers
+- T02: `sudo bash provision/provision.sh` builds everything and is also how to update: it keeps the containers
   and shop data, copies the repo to `/opt/omega` (never touching `omega.db`, `backups/`, `.env`) and restarts the watchdog.
   Static IPs are an `eth0` device on each container, so they are part of a backup. Host Python packages go into the system
   Python (the VM is only for this project). Automatic apt updates are off in both containers, because file cache counts as
   used memory and could look like a leak. `teardown.sh [--yes]` also deletes `omega.db` and the backups.
-- 2026-12-22 (T10): `ai.diagnose(incident, cfg=None) -> (dict, "ai" | "template")` never raises for AI problems;
+- T10: `ai.diagnose(incident, cfg=None) -> (dict, "ai" | "template")` never raises for AI problems;
   `ai.diagnose_async(incident_id, cfg=None)` returns its daemon thread at once and saves the result. The watchdog passes
   its own config. One request, no retries (they would multiply `ai.timeout_s`), effort `low`, server-side `fallbacks`
   on, so a declined request is tried on another model. Injection times are never named in the prompt, so the AI explains
   the failure from the evidence. `python3 -m omega.ai` tries it once with a sample incident and prints the source.
   `requirements.txt` now needs `anthropic>=2.23`. **For T15:** put `ANTHROPIC_API_KEY=...` in `/etc/omega/omega.env`.
-- 2026-12-22 (T12): `create_app(cfg=None, clock=time.time)`. **For T13:** `/api/status` always has every container from
+- T12: `create_app(cfg=None, clock=time.time)`. **For T13:** `/api/status` always has every container from
   `config.yaml`; one with no status row yet has `state`, `detail` and `updated_at` all `null`. `watchdog.alive` is false
   if the heartbeat is older than 10 s or missing (`last_beat` is then `null`). `last_failure` is the newest incident,
   the same shape as one item of `/api/incidents` (with `diagnosis`). `backup_age_s` is the age of the oldest "newest
@@ -363,21 +363,21 @@ Add a line when you change or decide something that affects other tasks (and upd
   and 403 unless the request comes from 127.0.0.1 or ::1. It starts `simulate.py` with the dashboard's own Python and
   environment (`OMEGA_CONFIG`), and its output goes to the dashboard's console. **For T14:** run the dashboard as root,
   like the watchdog, so the `simulate.py` it starts can write `omega.db`.
-- 2026-12-22 (T13): the page polls the three GET endpoints every 2 s (`/api/incidents?limit=50`). `/?sample` shows the fake
+- T13: the page polls the three GET endpoints every 2 s (`/api/incidents?limit=50`). `/?sample` shows the fake
   answers in `dashboard/static/sample/` instead, and its trigger buttons break nothing; when the API JSON changes, update
   those files too (`tests/test_dashboard_page.py` compares their keys). Chart.js 4.6.3 comes from the CDN with an integrity
   hash; without internet the page shows a table instead of the charts. The font (Archivo, OFL) is in the repo. The trigger
   buttons are off while the watchdog is STALE or their container is not healthy, so failures are shown one at a time.
-- 2026-12-22 (T20): `LXD.exists`/`state` say "missing" only when LXD answers "not found". Any other failure (LXD down,
+- `LXD.exists`/`state` say "missing" only when LXD answers "not found". Any other failure (LXD down,
   socket refused, bad answer) raises `LXDError`, so the watchdog skips the round instead of opening a `deleted` incident.
-- 2026-12-22 (T21): backup exports run in a background thread, one at a time, so checks, repairs and the heartbeat go on.
+- Backup exports run in a background thread, one at a time, so checks, repairs and the heartbeat go on.
   `backup_now()` = `export()` (slow, no store access) + `record()` (index and prune, always in the main loop). A backup is
   thrown away if its container failed a check during the export, unless it is the only one. Before
   `restore_from_backup` the watchdog waits up to 60 s for a running export of that container. A failed backup is retried
   after 60 s. Exports use `gzip -1`. `Watchdog(..., spawn=in_thread)`: tests pass `spawn=lambda fn: fn()`.
-- 2026-12-22 (T22): new config key `boot_wait_s` (60). After the watchdog starts, a container that has not passed a check
+- New config key `boot_wait_s` (60). After the watchdog starts, a container that has not passed a check
   yet gets that long to boot: `stopped`, `network`, `crash` and `freeze` do not count and its status is `recovering`
   ("still booting: ..."). The wait ends at its first passing check. `deleted` and `memory` always count at once. So a
   real failure that is already there when the watchdog starts is repaired up to 60 s later, and that wait is not in its downtime.
-- 2026-12-22 (T23): while a repair command runs, a helper thread writes the heartbeat every 2 s, so restoring a backup
+- While a repair command runs, a helper thread writes the heartbeat every 2 s, so restoring a backup
   (about 17 s on the VM) no longer shows the watchdog as STALE. Repairs themselves still run in the main loop.

@@ -108,7 +108,7 @@ A repair takes at least 10 seconds, because the watchdog waits that long before 
 | 6 | **Live demo** | Only the title |
 | 7 | Results | The table of averages from [results.md](results.md): 15 of 15 failures repaired |
 | 8 | What we learned | See below |
-| 9 | Limits and next steps | One repair at a time. Orders after the last backup are lost. Everything is on one machine. Next: alerts (T18) |
+| 9 | Limits and next steps | One repair at a time. Orders after the last backup are lost. Everything is on one machine. Next: alerts |
 | 10 | Questions | The link to the repository |
 
 **What we learned** (all from this project):

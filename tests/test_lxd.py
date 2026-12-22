@@ -146,7 +146,7 @@ def test_real_unusable_answer_is_an_error_not_missing(monkeypatch, stdout):
 
 
 def test_lxd_outage_is_not_a_deleted_container(monkeypatch, cfg):
-    """T20: the health check must raise (watchdog skips the round), not report `deleted`."""
+    """The health check must raise (watchdog skips the round), not report `deleted`."""
     monkeypatch.setattr(subprocess, "run", FakeRun({}))      # every lxc command fails
     with pytest.raises(LXDError):
         check("db", cfg, LXD())
