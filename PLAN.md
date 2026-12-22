@@ -196,6 +196,7 @@ db_path: omega.db
 check_interval_s: 3
 fail_threshold: 2          # consecutive failed checks before an incident
 grace_period_s: 10
+boot_wait_s: 60            # after the watchdog starts, containers get this long to finish booting
 max_attempts: 3
 memory_threshold_pct: 85
 cost_per_second: 0.73
@@ -374,3 +375,7 @@ Add a line when you change or decide something that affects other tasks (and upd
   thrown away if its container failed a check during the export, unless it is the only one. Before
   `restore_from_backup` the watchdog waits up to 60 s for a running export of that container. A failed backup is retried
   after 60 s. Exports use `gzip -1`. `Watchdog(..., spawn=in_thread)`: tests pass `spawn=lambda fn: fn()`.
+- 2026-12-22 (T22): new config key `boot_wait_s` (60). After the watchdog starts, a container that has not passed a check
+  yet gets that long to boot: `stopped`, `network`, `crash` and `freeze` do not count and its status is `recovering`
+  ("still booting: ..."). The wait ends at its first passing check. `deleted` and `memory` always count at once. So a
+  real failure that is already there when the watchdog starts is repaired up to 60 s later, and that wait is not in its downtime.

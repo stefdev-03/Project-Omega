@@ -22,6 +22,7 @@ DEFAULTS: dict = {
     "check_interval_s": 3,
     "fail_threshold": 2,
     "grace_period_s": 10,
+    "boot_wait_s": 60,
     "max_attempts": 3,
     "memory_threshold_pct": 85,
     "cost_per_second": 0.73,
