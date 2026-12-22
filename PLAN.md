@@ -340,3 +340,8 @@ Add a line when you change or decide something that affects other tasks (and upd
   `null` if the watchdog never ran. Totals cover the whole database, availability only the time since the watchdog
   started (new helper `store.downtime_since(ts)`). Incidents that are still `open` or `needs_human` have no downtime
   yet, so they do not lower the availability. The watchdog now uses `metrics.py` for downtime and cost.
+- 2026-12-22 (T02): `sudo bash provision/provision.sh` builds everything and is also how to update: it keeps the containers
+  and shop data, copies the repo to `/opt/omega` (never touching `omega.db`, `backups/`, `.env`) and restarts the watchdog.
+  Static IPs are an `eth0` device on each container, so they are part of a backup. Host Python packages go into the system
+  Python (the VM is only for this project). Automatic apt updates are off in both containers, because file cache counts as
+  used memory and could look like a leak. `teardown.sh [--yes]` also deletes `omega.db` and the backups.
