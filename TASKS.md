@@ -26,7 +26,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T10 | AI diagnosis + template fallback | ai | T01 | M | done | claude-stefan | task/T10-ai-diagnosis | 2026-12-22 22:37 | Team decision: no API key, so the demo uses the template texts. The real API call was never tested; to try it, set a key and run `python3 -m omega.ai` |
 | T11 | Metrics and cost calculations | ai | T01 | S | done | claude-leon | task/T11-metrics | 2026-12-22 16:16 | |
 | T12 | Dashboard backend API | dashboard | T01, T11 | S | done | martin | task/T12-dashboard-api | 2026-12-22 22:42 | |
-| T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | claimed | marko | task/T13-dashboard-frontend | 2026-12-22 23:20 | |
+| T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | review | marko | task/T13-dashboard-frontend | 2026-12-22 23:24 | |
 | T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | todo | | | | Bugs found become new tasks |
 | T15 | README + update the project documentation | docs | T14 (soft) | S | todo | | | | |
 | T16 | Demo script + presentation material | docs | T14 | S | todo | | | | |
