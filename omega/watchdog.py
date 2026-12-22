@@ -11,18 +11,21 @@ Every `check_interval_s`: heartbeat, then for each container in `repair_order`
 repair, wait the grace period, re-check, escalate if still broken, close the
 incident with downtime + cost, then hand it to the AI (in the background).
 
-Single-threaded on purpose (PLAN §2 #13): one container is repaired at a time.
+One main loop on purpose (PLAN §2 #13): one container is repaired at a time.
 While waiting out a grace period the heartbeat keeps beating, so the dashboard
-does not report the watchdog as STALE during a repair. A backup export does
-block the loop while it runs (known limitation, fine for the demo).
+does not report the watchdog as STALE during a repair. Only the slow part of a
+backup, the export, runs in a background thread; checks and repairs go on meanwhile.
 """
 from __future__ import annotations
 
 import argparse
 import functools
 import sys
+import threading
 import time
 import traceback
+from dataclasses import dataclass, field
+from pathlib import Path
 
 from omega import ai, backup, config, metrics, recovery, store
 from omega.checks import FailureTracker, HostProbes, Result, check
@@ -34,6 +37,24 @@ INJECTION_WINDOW_S = 120
 
 # failures where the container is gone or not running, so `lxc exec` cannot read logs
 NO_LOG_TYPES = ("deleted", "stopped")
+
+BACKUP_RETRY_S = 60   # after a failed backup, wait this long before trying again
+EXPORT_WAIT_S = 60    # a restore waits at most this long for a running export of the same container
+
+
+@dataclass
+class BackupJob:
+    """One export running in the background."""
+    name: str
+    started_at: float
+    done: threading.Event = field(default_factory=threading.Event)
+    path: str | None = None
+    error: Exception | None = None
+    spoiled: bool = False    # the container failed a check while it was being exported
+
+
+def in_thread(fn) -> None:
+    threading.Thread(target=fn, name="backup-export", daemon=True).start()
 
 
 def log(tag: str, msg: str, at: float | None = None) -> None:
@@ -52,7 +73,8 @@ def downtime_cost(incident: dict, recovered_at: float, cost_per_second: float) -
 
 
 class Watchdog:
-    def __init__(self, cfg: dict, lxd, probes=None, clock=time.time, sleep=time.sleep, diagnose=None):
+    def __init__(self, cfg: dict, lxd, probes=None, clock=time.time, sleep=time.sleep, diagnose=None,
+                 spawn=in_thread):
         self.cfg = cfg
         self.lxd = lxd
         self.probes = probes or HostProbes()
@@ -65,6 +87,9 @@ class Watchdog:
         self.needs_human: set[str] = set()   # containers we stopped touching
         self.last_ok: dict[str, bool] = {}   # result of the latest check, for backups
         self.started_at: float | None = None
+        self.spawn = spawn                   # runs a backup export; tests pass their own
+        self.backup_job: BackupJob | None = None
+        self.backup_retry_at: dict[str, float] = {}
 
     # ------------------------------------------------------------ helpers
 
@@ -83,6 +108,8 @@ class Watchdog:
             self.last_ok[name] = False
             return None
         self.last_ok[name] = r.ok
+        if not r.ok and self.backup_job and self.backup_job.name == name:
+            self.backup_job.spoiled = True
         return r
 
     def _wait(self, seconds: float) -> None:
@@ -114,23 +141,75 @@ class Watchdog:
 
     # ------------------------------------------------------------ backups
 
-    def _maybe_backup(self, name: str) -> None:
-        """Back up `name` if it is due, but only if its latest check passed:
-        a broken container must never push good backups out of the `keep` window."""
-        if not self.last_ok.get(name):
-            return
-        if not backup.due(name, self.cfg["backup"]["interval_s"], now=self.clock()):
-            return
-        try:
-            row = backup.backup_now(self.lxd, name, self.cfg, now=self.clock())
-        except Exception as e:
-            self._log("FAIL", f"backup of {name} failed: {e}")
-            return
-        self._log("OK", f"backup of {name} saved ({row['size_bytes'] / 1e6:.1f} MB)")
-
     def _backups(self) -> None:
+        """Finish the running backup if it is done, then start the next one that is due.
+
+        Only the export runs in the background, one at a time. Recording and pruning
+        happen here in the main loop, so they never overlap with a restore.
+        """
+        self._collect_backup()
         for name in self.cfg["backup"].get("containers", []):
-            self._maybe_backup(name)
+            if self.backup_job:
+                return
+            if self._backup_wanted(name):
+                self._start_backup(name)
+                self._collect_backup()
+
+    def _backup_wanted(self, name: str) -> bool:
+        """Due, and its latest check passed: a broken container must never push
+        good backups out of the `keep` window."""
+        return bool(self.last_ok.get(name)
+                    and self.clock() >= self.backup_retry_at.get(name, 0.0)
+                    and backup.due(name, self.cfg["backup"]["interval_s"], now=self.clock()))
+
+    def _start_backup(self, name: str) -> None:
+        job = self.backup_job = BackupJob(name, self.clock())
+
+        def export():
+            try:
+                job.path = backup.export(self.lxd, name, self.cfg, job.started_at)
+            except Exception as e:
+                job.error = e
+            finally:
+                job.done.set()
+
+        self.spawn(export)
+
+    def _collect_backup(self) -> None:
+        job = self.backup_job
+        if job is None or not job.done.is_set():
+            return
+        self.backup_job = None
+        try:
+            if job.error:
+                raise job.error
+            # It broke during the export, so the file may be broken too. Keep it only if it is all we have.
+            if job.spoiled and store.latest_backup(job.name):
+                Path(job.path).unlink(missing_ok=True)
+                self._log("FAIL", f"backup of {job.name} thrown away: it failed a check during the export")
+                return
+            row = backup.record(job.name, job.path, self.cfg, job.started_at)
+        except Exception as e:
+            self.backup_retry_at[job.name] = self.clock() + BACKUP_RETRY_S
+            self._log("FAIL", f"backup of {job.name} failed: {e}")
+            return
+        self._log("OK", f"backup of {job.name} saved ({row['size_bytes'] / 1e6:.1f} MB)")
+
+    def _wait_for_export(self, name: str) -> None:
+        """Before `name` is deleted and restored: let its running export end (with a limit)."""
+        job = self.backup_job
+        if job is None or job.name != name:
+            return
+        end = self.clock() + EXPORT_WAIT_S
+        while not job.done.is_set() and self.clock() < end:
+            self._wait(1)
+        self._collect_backup()
+
+    def finish_backups(self) -> None:
+        """Block until every backup that is due has been made (for --once)."""
+        while self.backup_job:
+            self.backup_job.done.wait()
+            self._backups()
 
     # ------------------------------------------------------------ main steps
 
@@ -190,6 +269,9 @@ class Watchdog:
 
         attempt = 1
         while True:
+            if (attempt <= self.cfg.get("max_attempts", 3)
+                    and recovery.ladder_step(ftype, attempt) == "restore_from_backup"):
+                self._wait_for_export(name)
             res = recovery.repair(name, ftype, attempt, incident_id=incident_id, cfg=self.cfg, lxd=self.lxd)
             if res.needs_human:
                 self.needs_human.add(name)
@@ -235,6 +317,7 @@ def main(argv=None) -> int:
         wd.start()
         if args.once:
             wd.tick()
+            wd.finish_backups()
             return 0
         interval = cfg["check_interval_s"]
         while True:

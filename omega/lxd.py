@@ -116,7 +116,8 @@ class LXD:
 
     def export(self, name: str, path: str) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self._run(["export", name, str(path), "--instance-only"], timeout=600)
+        # gzip -1: much less CPU than the default level, for a somewhat bigger file
+        self._run(["export", name, str(path), "--instance-only", "--compression", "gzip -1"], timeout=600)
 
     def import_(self, path: str) -> None:
         self._run(["import", str(path)], timeout=600)

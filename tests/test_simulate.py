@@ -33,7 +33,7 @@ class World:
         self.t = T0
         self.watchdog_on = True
         self.wd = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=self.clock,
-                           sleep=self.advance, diagnose=self.diagnose)
+                           sleep=self.advance, diagnose=self.diagnose, spawn=lambda fn: fn())
         self.wd.start()
 
     def clock(self):

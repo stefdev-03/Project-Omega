@@ -185,7 +185,7 @@ def test_real_command_failure_raises(monkeypatch):
 def test_real_commands_built_correctly(monkeypatch, tmp_path):
     ok = (0, "")
     path = str(tmp_path / "db.tar.gz")
-    run = FakeRun({("restart", "web", "--force"): ok, ("export", "db", path, "--instance-only"): ok,
+    run = FakeRun({("restart", "web", "--force"): ok, ("export", "db", path, "--instance-only", "--compression", "gzip -1"): ok,
                    ("import", path): ok, ("delete", "db", "--force"): ok, ("stop", "web", "--force"): ok})
     monkeypatch.setattr(subprocess, "run", run)
     lxd = LXD()

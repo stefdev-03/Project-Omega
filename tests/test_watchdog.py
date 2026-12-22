@@ -1,4 +1,7 @@
 """T08: watchdog loop, end to end with FakeLXD + FakeProbes and a fake clock."""
+import threading
+from pathlib import Path
+
 import pytest
 
 from omega import store, watchdog
@@ -39,9 +42,14 @@ def wd(db, cfg, lxd, clock, diagnosed):
         store.save_diagnosis(incident_id, {"what_happened": "x", "likely_cause": "y", "action_taken": "z",
                                            "prevention_tip": "t", "severity": "low"}, "template")
 
-    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, diagnose=diagnose)
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, diagnose=diagnose, spawn=inline)
     w.start()
     return w
+
+
+def inline(fn):
+    """Run a backup export at once instead of in a thread."""
+    fn()
 
 
 def tick(w, clock, n=1):
@@ -176,7 +184,7 @@ def test_ai_errors_never_break_the_loop(db, cfg, lxd, clock):
     def boom(_):
         raise RuntimeError("no network")
 
-    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, diagnose=boom)
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, diagnose=boom, spawn=inline)
     w.start()
     lxd.crash_app("web")
     tick(w, clock, 3)
@@ -185,7 +193,7 @@ def test_ai_errors_never_break_the_loop(db, cfg, lxd, clock):
 
 def test_no_ai_module_logs_and_continues(db, cfg, lxd, clock, monkeypatch, capsys):
     monkeypatch.delattr(watchdog.ai, "diagnose_async", raising=False)
-    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep)
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, spawn=inline)
     w.start()
     lxd.crash_app("web")
     tick(w, clock, 2)
@@ -220,7 +228,8 @@ def test_downtime_cost_example():
 def test_start_backs_up_only_healthy_containers(db, cfg, clock):
     lxd = FakeLXD()
     lxd.crash_app("web")
-    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, diagnose=lambda i: None)
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep, diagnose=lambda i: None,
+                 spawn=inline)
     w.start()
     assert store.latest_backup("db") is not None
     assert store.latest_backup("web") is None
@@ -244,6 +253,128 @@ def test_no_backup_while_broken(wd, lxd, clock, cfg):
     assert len(store.list_backups("db")) == 2         # db is healthy and due
 
 
+# ---------------------------------------------------------------- backups in the background (T21)
+
+@pytest.fixture
+def slow(wd, clock, cfg):
+    """The watchdog with both start backups made, and a db export now running that has not ended.
+
+    `slow[0]()` ends it.
+    """
+    pending = []
+    wd.spawn = pending.append
+    clock.sleep(cfg["backup"]["interval_s"])
+    wd.tick()
+    assert wd.backup_job.name == "db" and len(pending) == 1
+    return pending
+
+
+def test_checks_repairs_and_heartbeat_go_on_during_an_export(wd, lxd, clock, slow):
+    lxd.crash_app("web")
+    tick(wd, clock, 2)
+    assert only_incident()["status"] == "recovered"
+    assert store.get_heartbeat()["ts"] >= clock() - wd.cfg["check_interval_s"]
+    assert len(slow) == 1                             # one export at a time: web has to wait
+    assert len(store.list_backups("db")) == 1         # not recorded before it is complete
+
+
+def test_export_is_recorded_when_done_with_its_start_time(wd, clock, slow):
+    started = clock()
+    tick(wd, clock, 5)
+    slow[0]()
+    tick(wd, clock)
+    assert store.latest_backup("db")["created_at"] == pytest.approx(started)
+    assert wd.backup_job.name == "web" and len(slow) == 2
+
+
+def test_backup_is_thrown_away_if_the_container_broke_meanwhile(wd, lxd, clock, slow, cfg):
+    lxd.crash_app("db")
+    tick(wd, clock, 2)                                # detected and healed while exporting
+    good = store.latest_backup("db")
+    slow[0]()
+    tick(wd, clock)
+    assert store.latest_backup("db") == good
+    assert len(list(Path(cfg["backup"]["dir"]).glob("db-*"))) == 1
+    assert wd.backup_job.name == "db"                 # healthy again, so it tries again
+
+
+def test_a_doubtful_backup_is_kept_if_it_is_the_only_one(db, cfg, lxd, clock):
+    pending = []
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=clock, sleep=clock.sleep,
+                 diagnose=lambda i: None, spawn=pending.append)
+    w.start()
+    lxd.crash_app("db")
+    w.tick()
+    pending[0]()
+    w.tick()
+    assert store.latest_backup("db") is not None
+
+
+def test_restore_waits_for_the_running_export(wd, lxd, clock, slow):
+    ended_at = []
+
+    def sleep(s):                                     # the export ends 5 s into the wait
+        clock.sleep(s)
+        if lxd.exists("db") is False and not ended_at and clock() >= deleted_at + 5:
+            slow[0]()
+            ended_at.append(len(lxd.calls))
+
+    lxd.delete("db")
+    deleted_at = clock()
+    wd.sleep = sleep
+    tick(wd, clock, 2)
+    assert only_incident()["status"] == "recovered"
+    assert ended_at and [c[0] for c in lxd.calls].index("import_") >= ended_at[0]
+    assert lxd.healthy("db")
+
+
+def test_restore_does_not_wait_forever(wd, lxd, clock, slow):
+    lxd.delete("db")
+    t = clock()
+    tick(wd, clock, 2)
+    assert only_incident()["status"] == "recovered"
+    assert store.get_heartbeat()["ts"] == pytest.approx(clock(), abs=wd.cfg["check_interval_s"])
+    assert clock() - t < watchdog.EXPORT_WAIT_S + 30
+
+
+def test_failed_backup_is_retried_later_not_every_round(wd, lxd, clock, cfg):
+    def exports():
+        return [c for c in lxd.calls if c[:2] == ("export", "db")]
+
+    lxd.fail_ops.add("export")
+    clock.sleep(cfg["backup"]["interval_s"])
+    before = len(exports())
+    tick(wd, clock, 3)
+    assert len(exports()) == before + 1
+    lxd.fail_ops.clear()
+    clock.sleep(watchdog.BACKUP_RETRY_S)
+    tick(wd, clock)
+    assert len(store.list_backups("db")) == 2
+
+
+def test_default_export_runs_in_a_real_thread(db, cfg, lxd):
+    release, threads = threading.Event(), []
+    real_export = lxd.export
+
+    def blocking_export(name, path):
+        threads.append(threading.current_thread())
+        assert release.wait(10)
+        real_export(name, path)
+
+    lxd.export = blocking_export
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), diagnose=lambda i: None)
+    try:
+        w.start()                                     # returns although the export is stuck
+        w.tick()
+        assert store.get_status()["web"]["state"] == "healthy"
+        assert store.latest_backup("db") is None
+    finally:
+        release.set()
+    w.finish_backups()
+    assert store.latest_backup("db") and store.latest_backup("web")
+    assert threading.current_thread() not in threads
+
+
 # ---------------------------------------------------------------- entry point
 
 def test_main_once(tmp_path, monkeypatch, capsys):
@@ -256,3 +387,4 @@ def test_main_once(tmp_path, monkeypatch, capsys):
     assert "[OK] watchdog started" in capsys.readouterr().out
     assert store.get_status()["web"]["state"] == "healthy"
     assert (tmp_path / "omega.db").exists()
+    assert store.latest_backup("db") and store.latest_backup("web")   # --once waits for its backups
