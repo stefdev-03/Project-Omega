@@ -27,7 +27,7 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 | T11 | Metrics and cost calculations | ai | T01 | S | done | claude-leon | task/T11-metrics | 2026-12-22 16:16 | |
 | T12 | Dashboard backend API | dashboard | T01, T11 | S | done | martin | task/T12-dashboard-api | 2026-12-22 22:42 | |
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | done | marko | task/T13-dashboard-frontend | 2026-12-22 23:25 | |
-| T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | todo | | | | Bugs found become new tasks |
+| T14 | Integration on a real VM: run all 5, fix, tune | testing | T02–T12 | L | claimed | claude-stefan | task/T14-integration | 2026-12-23 00:04 | Bugs found become new tasks |
 | T15 | README + update the project documentation | docs | T14 (soft) | S | done | marko | task/T15-docs | 2026-12-22 23:37 | Measured times still missing: add them after T14 |
 | T16 | Demo script + presentation material | docs | T14 | S | review | marko | task/T16-demo | 2026-12-22 23:37 | Merged, not done yet: needs one full team rehearsal, and the results slide needs T14 |
 | T17 | (stretch) GitHub Actions running pytest | testing | T01 | S | todo | | | | Only if repo is on GitHub |
