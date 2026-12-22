@@ -176,7 +176,7 @@ def test_watchdog_uses_it_end_to_end(db, cfg, lxd, api):
     def sleep(s):
         now[0] += s
 
-    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=lambda: now[0], sleep=sleep)
+    w = Watchdog(cfg, lxd, probes=FakeProbes(lxd, cfg), clock=lambda: now[0], sleep=sleep, spawn=lambda fn: fn())
     w.start()
     lxd.crash_app("web")
     for _ in range(3):

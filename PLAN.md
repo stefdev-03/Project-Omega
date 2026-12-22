@@ -31,7 +31,7 @@ downtime cost and the AI explanations. A **simulate.py** script breaks things on
 
 | # | Topic | What we do (simple version) |
 |---|-------|-----------------------------|
-| 1, 2 | Backups and data | `lxc export db backups/db-<time>.tar.gz` when the watchdog starts and every 10 min (config). Keep the newest 3. The dashboard shows **backup age** = "orders newer than this would be lost". No separate volume, no WAL. |
+| 1, 2 | Backups and data | `lxc export db backups/db-<time>.tar.gz` when the watchdog starts and every 10 min (config). Keep the newest 3. The export runs in a background thread. The dashboard shows **backup age** = "orders newer than this would be lost". No separate volume, no WAL. |
 | 3 | Layered checks | One function checks in a fixed order and returns the **first** failure only (see §4). Web has `/health` (process alive) and `/ready` (app + db). The watchdog uses `/health` for web, so a db problem never restarts web. |
 | 4 | AI off the critical path | Repair first, then start a **background thread** for the AI call (timeout 20 s). On error or no API key, use a **template** explanation. Recovery time never includes AI time. |
 | 5 | Freeze | `simulate.py freeze` = `kill -STOP <shop pid>`. Repair = `systemctl kill -s KILL shop` then `systemctl restart shop`. |
@@ -42,7 +42,7 @@ downtime cost and the AI explanations. A **simulate.py** script breaks things on
 | 10 | False alarms | A failure must be seen **2 checks in a row**. After a repair, a **grace period** of 10 s before checking again. |
 | 11 | Metrics | See §5. `simulate.py` writes the injection time so we can show "time to detect". |
 | 12 | Watchdog of the watchdog | systemd unit with `Restart=always` + heartbeat row in SQLite every loop. Dashboard shows "watchdog STALE" if heartbeat > 10 s old. |
-| 13 | Two failures at once | The watchdog is **single-threaded**: it repairs one container at a time, **db before web**. No locks needed. |
+| 13 | Two failures at once | The watchdog has **one main loop**: it repairs one container at a time, **db before web**. Only backup exports run in a thread. No locks needed. |
 | 14 | Event store | SQLite file `omega.db` with the schema in §6. This is the contract between all parts. |
 | 15 | Config | One `config.yaml` (§7). |
 | 16 | AI output | JSON with 5 fields (§8). Anthropic Python SDK, model from config. Logs are trimmed to 100 lines and obvious secrets are masked before sending. |
@@ -369,3 +369,8 @@ Add a line when you change or decide something that affects other tasks (and upd
   buttons are off while the watchdog is STALE or their container is not healthy, so failures are shown one at a time.
 - 2026-12-22 (T20): `LXD.exists`/`state` say "missing" only when LXD answers "not found". Any other failure (LXD down,
   socket refused, bad answer) raises `LXDError`, so the watchdog skips the round instead of opening a `deleted` incident.
+- 2026-12-22 (T21): backup exports run in a background thread, one at a time, so checks, repairs and the heartbeat go on.
+  `backup_now()` = `export()` (slow, no store access) + `record()` (index and prune, always in the main loop). A backup is
+  thrown away if its container failed a check during the export, unless it is the only one. Before
+  `restore_from_backup` the watchdog waits up to 60 s for a running export of that container. A failed backup is retried
+  after 60 s. Exports use `gzip -1`. `Watchdog(..., spawn=in_thread)`: tests pass `spawn=lambda fn: fn()`.
