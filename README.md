@@ -1,7 +1,7 @@
 # Ωmega
 
 **A small web shop that repairs itself.** We break it in five ways, and it is back online in about 20 seconds without anyone
-typing a command.**
+typing a command.
 
 ![The Ωmega dashboard: status, downtime cost, repair times and an explained incident](docs/images/dashboard.png)
 
