@@ -14,16 +14,16 @@ anyway and code against the contract in PLAN.md, using a stub until that task is
 
 | ID  | Task | Area | Depends on | Size | Status | Owner | Branch | Notes |
 |-----|------|------|------------|------|--------|-------|--------|-------|
-| T01 | Foundation: package skeleton, config, store, LXD adapter + FakeLXD | core | none | M | done | stefan | task/T01-foundation | Do this first: it unblocks most tasks |
-| T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | done | stefan | task/T02-provisioning | |
+| T01 | Foundation: package skeleton, config, store, LXD adapter + FakeLXD | core | none | M | done | blagoja | task/T01-foundation | Do this first: it unblocks most tasks |
+| T02 | Provisioning: build host bridge + both containers from zero | containers | T03 (soft), T04 (soft) | L | done | martin | task/T02-provisioning | |
 | T03 | Web shop app with /health and /ready | containers | none | M | done | stefan | task/T03-web-shop | |
 | T04 | Database schema, seed data, Postgres network config | containers | none | S | done | stefan | task/T04-database | |
-| T05 | Layered health checks | monitoring | T01 | M | done | stefan | task/T05-health-checks | |
+| T05 | Layered health checks | monitoring | T01 | M | done | blagoja | task/T05-health-checks | |
 | T06 | Recovery actions + escalation ladder | recovery | T01, T07 (soft) | M | done | stefan | task/T06-recovery | |
 | T07 | Backups: export, prune, restore | recovery | T01 | S | done | stefan | task/T07-backups | |
 | T08 | Watchdog main loop + host systemd unit | monitoring | T05, T06, T07 (soft), T10 (soft) | M | done | leon | task/T08-watchdog | |
 | T09 | Failure simulation + chaos run (`simulate.py`) | testing | T01 | M | done | leon | task/T09-simulation | |
-| T10 | AI diagnosis + template fallback | ai | T01 | M | done | stefan | task/T10-ai-diagnosis | Team decision: no API key, so the demo uses the template texts. The real API call was never tested; to try it, set a key and run `python3 -m omega.ai` |
+| T10 | AI diagnosis + template fallback | ai | T01 | M | done | martin | task/T10-ai-diagnosis | Team decision: no API key, so the demo uses the template texts. The real API call was never tested; to try it, set a key and run `python3 -m omega.ai` |
 | T11 | Metrics and cost calculations | ai | T01 | S | done | leon | task/T11-metrics | |
 | T12 | Dashboard backend API | dashboard | T01, T11 | S | done | martin | task/T12-dashboard-api | |
 | T13 | Dashboard frontend page | dashboard | none (fake JSON) | M | done | marko | task/T13-dashboard-frontend | |
