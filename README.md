@@ -1,7 +1,7 @@
 # Ωmega
 
 **A small web shop that repairs itself.** We break it in five ways, and it is back online in about 20 seconds without anyone
-typing a command. School project.
+typing a command.**
 
 ![The Ωmega dashboard: status, downtime cost, repair times and an explained incident](docs/images/dashboard.png)
 
@@ -23,9 +23,7 @@ Measured on a real VM: 15 of 15 failures repaired ([all results](docs/results.md
 
 ## Quick start
 
-**Using an AI agent?** Open it in this repository and say: *"Read docs/vm-setup.md and set up the VM."*
-
-**By hand**, on Windows or Mac (on Ubuntu 24.04, start at step 2):
+on Windows or Mac (on Ubuntu 24.04, start at step 2):
 
 **1. Create the VM.** Install [Multipass](https://canonical.com/multipass), then:
 
